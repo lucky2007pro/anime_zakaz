@@ -177,9 +177,11 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # Environment'dan ALLOWED_HOSTS va CSRF_TRUSTED_ORIGINS ni o'qish
 CSRF_TRUSTED_ORIGINS = config(
     'CSRF_TRUSTED_ORIGINS',
-    default='http://bestmedia-official.uz,https://www.bestmedia-official.uz,http://127.0.0.1:8000,http://localhost:8000',
+    default='https://bestmedia-official.uz,https://www.bestmedia-official.uz,https://anibest.uz,https://www.anibest.uz,http://bestmedia-official.uz,http://127.0.0.1:8000,http://localhost:8000',
     cast=Csv()
 )
+
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 # Session va Cookie sozlamalari (Production)
 if ENVIRONMENT == 'production':

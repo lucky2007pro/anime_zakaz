@@ -940,6 +940,10 @@ def chat(request):
             return redirect('chat')
 
         text = request.POST.get("message", "").strip()
+        if len(text) > 2000:
+            messages.error(request, "Xabar hajmi 2000 belgidan oshmasligi kerak")
+            return redirect('chat')
+
         reply_to_id = request.POST.get("reply_to")
         reply_to_news_id = request.POST.get("reply_to_news")   # YANGI
         reply_to_msg = None
@@ -1137,7 +1141,7 @@ def edit_message(request, message_id):
 
     if request.method == "POST":
         new_text = request.POST.get("message", "").strip()
-        if new_text:
+        if new_text and len(new_text) <= 2000:
             msg.message = new_text
             msg.edited = True
             msg.save()
