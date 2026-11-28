@@ -128,15 +128,6 @@
         font-size: 1.2rem;
     }
 
-    .input-box .toggle-password {
-        right: 45px;
-        cursor: pointer;
-    }
-
-    .input-box .toggle-password:hover {
-        color: var(--accent);
-    }
-
     .input-box .username-status {
         display: block;
         margin-top: 5px;
@@ -148,6 +139,168 @@
     .input-box .username-status.taken { color: #dc3545; }
     .input-box .username-status.available { color: #28a745; }
     .input-box .username-status.checking { color: var(--text-dim); }
+
+    /* ====== PAROL KATAKLARI (10 ta) ====== */
+    .pw-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+        color: var(--text-light);
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    .pw-header small {
+        color: var(--text-dim);
+        font-weight: 500;
+        font-size: 0.75rem;
+    }
+
+    .input-box .pw-header i {
+        position: static;
+        transform: none;
+        cursor: pointer;
+        font-size: 1.3rem;
+        color: var(--text-dim);
+    }
+
+    .input-box .pw-header i:hover,
+    .input-box .pw-header i.active {
+        color: var(--accent);
+    }
+
+    .pw-group {
+        display: flex;
+        gap: 6px;
+    }
+
+    .pw-cell {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 44px;
+        padding: 0;
+        text-align: center;
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: var(--text-light);
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(0, 243, 255, 0.3);
+        border-radius: 8px;
+        outline: none;
+        box-sizing: border-box;
+        transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    /* 9 va 10-kataklar ixtiyoriy — nuqtali chegara */
+    .pw-cell.optional {
+        border-style: dashed;
+        border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .pw-cell:focus {
+        border-style: solid;
+        border-color: var(--accent);
+        box-shadow: 0 0 8px rgba(0, 243, 255, 0.35);
+    }
+
+    .pw-cell.is-error {
+        border-color: #dc3545 !important;
+    }
+
+    /* ====== TEPADAN TUSHADIGAN OGOHLANTIRISH (TOAST) ====== */
+    .toast-alert {
+        position: fixed;
+        top: 16px;
+        left: 50%;
+        width: calc(100% - 32px);
+        max-width: 400px;
+        transform: translate(-50%, -160%);
+        opacity: 0;
+        z-index: 9999;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 16px;
+        box-sizing: border-box;
+        overflow: hidden;
+        border-radius: 12px;
+        background: rgba(40, 10, 16, 0.85);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid #dc3545;
+        box-shadow: 0 10px 35px rgba(220, 53, 69, 0.35);
+        color: #fff;
+        font-weight: 600;
+        font-size: 0.95rem;
+        pointer-events: none;
+        transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.35s ease;
+    }
+
+    .toast-alert.show {
+        transform: translate(-50%, 0);
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .toast-alert .toast-icon {
+        font-size: 1.6rem;
+        color: #ff5c6c;
+        flex-shrink: 0;
+    }
+
+    .toast-alert .toast-text {
+        flex: 1;
+        line-height: 1.35;
+    }
+
+    .toast-alert .toast-close {
+        background: none;
+        border: none;
+        color: rgba(255, 255, 255, 0.7);
+        font-size: 1.4rem;
+        cursor: pointer;
+        padding: 0;
+        line-height: 1;
+        flex-shrink: 0;
+    }
+
+    .toast-alert .toast-close:hover {
+        color: #fff;
+    }
+
+    .toast-alert .toast-progress {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        height: 3px;
+        width: 100%;
+        background: #dc3545;
+        transform-origin: left;
+        transform: scaleX(0);
+    }
+
+    .toast-alert.show .toast-progress {
+        animation: toastProgress 4s linear forwards;
+    }
+
+    @keyframes toastProgress {
+        from { transform: scaleX(1); }
+        to   { transform: scaleX(0); }
+    }
+
+    /* Xato bo'lganda kataklar silkinadi */
+    .shake {
+        animation: shake 0.45s ease;
+    }
+
+    @keyframes shake {
+        0%, 100% { transform: translateX(0); }
+        20% { transform: translateX(-8px); }
+        40% { transform: translateX(8px); }
+        60% { transform: translateX(-5px); }
+        80% { transform: translateX(5px); }
+    }
 
     .login-link {
         text-align: center;
@@ -187,6 +340,8 @@
     @media (max-width: 480px) {
         .auth-container { padding: 18px 14px; }
         .auth-container h2 { font-size: 1.35rem; }
+        .pw-group { gap: 4px; }
+        .pw-cell { height: 38px; font-size: 1rem; border-radius: 6px; }
     }
 
     @media (max-height: 640px) {
@@ -201,6 +356,15 @@
 
 {% block content %}
 <div class="register-page-bg"></div>
+
+<!-- Ogohlantirish oynasi (tepadan tushadi) -->
+<div class="toast-alert" id="toastAlert" role="alert" aria-live="assertive">
+    <i class='bx bx-error-circle toast-icon'></i>
+    <span class="toast-text" id="toastText"></span>
+    <button type="button" class="toast-close" id="toastClose" aria-label="Yopish">&times;</button>
+    <div class="toast-progress"></div>
+</div>
+
 <main class="main-content" style="margin-top: 0;">
     <div class="auth-wrapper">
         <div class="auth-container">
@@ -229,18 +393,46 @@
                     <small id="usernameError" class="username-status"></small>
                 </div>
 
+                <!-- PAROL: 10 ta katak (dastlabki 8 ta majburiy, oxirgi 2 ta ixtiyoriy) -->
                 <div class="input-box form-group">
-                    <label class="sr-only" for="password">Parol</label>
-                    <input type="password" id="password" name="password" class="form-control" placeholder="Parol" required>
-                    <i class='bx bxs-low-vision toggle-password' id="togglePassword1"></i>
-                    <i class='bx bx-lock'></i>
+                    <div class="pw-header">
+                        <span>Parol <small>(kamida 8 ta, ko'pi bilan 10 ta belgi)</small></span>
+                        <i class='bx bxs-low-vision toggle-password' id="togglePassword1"></i>
+                    </div>
+                    <div class="pw-group" id="passwordGroup">
+                        <input type="password" class="pw-cell" maxlength="1" autocomplete="new-password" aria-label="Parol 1-belgi">
+                        <input type="password" class="pw-cell" maxlength="1" autocomplete="off" aria-label="Parol 2-belgi">
+                        <input type="password" class="pw-cell" maxlength="1" autocomplete="off" aria-label="Parol 3-belgi">
+                        <input type="password" class="pw-cell" maxlength="1" autocomplete="off" aria-label="Parol 4-belgi">
+                        <input type="password" class="pw-cell" maxlength="1" autocomplete="off" aria-label="Parol 5-belgi">
+                        <input type="password" class="pw-cell" maxlength="1" autocomplete="off" aria-label="Parol 6-belgi">
+                        <input type="password" class="pw-cell" maxlength="1" autocomplete="off" aria-label="Parol 7-belgi">
+                        <input type="password" class="pw-cell" maxlength="1" autocomplete="off" aria-label="Parol 8-belgi">
+                        <input type="password" class="pw-cell optional" maxlength="1" autocomplete="off" aria-label="Parol 9-belgi (ixtiyoriy)">
+                        <input type="password" class="pw-cell optional" maxlength="1" autocomplete="off" aria-label="Parol 10-belgi (ixtiyoriy)">
+                    </div>
+                    <input type="hidden" id="password" name="password">
                 </div>
 
+                <!-- PAROLNI TAKRORLASH: 10 ta katak -->
                 <div class="input-box form-group">
-                    <label class="sr-only" for="confirm_password">Parolni takrorlang</label>
-                    <input type="password" id="confirm_password" name="confirm_password" class="form-control" placeholder="Parolni takrorlang" required>
-                    <i class='bx bxs-low-vision toggle-password' id="togglePassword2"></i>
-                    <i class='bx bx-lock'></i>
+                    <div class="pw-header">
+                        <span>Parolni takrorlang</span>
+                        <i class='bx bxs-low-vision toggle-password' id="togglePassword2"></i>
+                    </div>
+                    <div class="pw-group" id="confirmGroup">
+                        <input type="password" class="pw-cell" maxlength="1" autocomplete="off" aria-label="Takrorlash 1-belgi">
+                        <input type="password" class="pw-cell" maxlength="1" autocomplete="off" aria-label="Takrorlash 2-belgi">
+                        <input type="password" class="pw-cell" maxlength="1" autocomplete="off" aria-label="Takrorlash 3-belgi">
+                        <input type="password" class="pw-cell" maxlength="1" autocomplete="off" aria-label="Takrorlash 4-belgi">
+                        <input type="password" class="pw-cell" maxlength="1" autocomplete="off" aria-label="Takrorlash 5-belgi">
+                        <input type="password" class="pw-cell" maxlength="1" autocomplete="off" aria-label="Takrorlash 6-belgi">
+                        <input type="password" class="pw-cell" maxlength="1" autocomplete="off" aria-label="Takrorlash 7-belgi">
+                        <input type="password" class="pw-cell" maxlength="1" autocomplete="off" aria-label="Takrorlash 8-belgi">
+                        <input type="password" class="pw-cell optional" maxlength="1" autocomplete="off" aria-label="Takrorlash 9-belgi (ixtiyoriy)">
+                        <input type="password" class="pw-cell optional" maxlength="1" autocomplete="off" aria-label="Takrorlash 10-belgi (ixtiyoriy)">
+                    </div>
+                    <input type="hidden" id="confirm_password" name="confirm_password">
                 </div>
 
                 <div class="input-box form-group" style="margin-bottom: 25px;">
@@ -343,24 +535,107 @@
         });
     }
 
-    const togglePassword1 = document.getElementById("togglePassword1");
-    const togglePassword2 = document.getElementById("togglePassword2");
-    const password = document.getElementById("password");
-    const confirmPassword = document.getElementById("confirm_password");
+    /* ====== PAROL KATAKLARI LOGIKASI ====== */
+    const MIN_LEN = 8;   // majburiy kataklar soni
+    const MAX_LEN = 10;  // jami kataklar soni
 
-    if (togglePassword1) {
-        togglePassword1.addEventListener("click", function () {
-            password.type = password.type === "password" ? "text" : "password";
-            this.classList.toggle('active');
+    function initPasswordGroup(groupId, hiddenId, toggleId) {
+        const group = document.getElementById(groupId);
+        const hidden = document.getElementById(hiddenId);
+        const toggle = document.getElementById(toggleId);
+        const cells = Array.from(group.querySelectorAll('.pw-cell'));
+
+        function sync() {
+            hidden.value = cells.map(c => c.value).join('');
+        }
+
+        cells.forEach((cell, i) => {
+            cell.addEventListener('input', function () {
+                this.classList.remove('is-error');
+                // Bir nechta belgi tushib qolsa (masalan avtoto'ldirish) — taqsimlab chiqamiz
+                if (this.value.length > 1) {
+                    const chars = this.value.split('');
+                    this.value = '';
+                    for (let k = 0; k < chars.length && i + k < cells.length; k++) {
+                        cells[i + k].value = chars[k];
+                    }
+                    const next = Math.min(i + chars.length, cells.length - 1);
+                    cells[next].focus();
+                } else if (this.value && i < cells.length - 1) {
+                    cells[i + 1].focus();
+                }
+                sync();
+            });
+
+            cell.addEventListener('keydown', function (e) {
+                if (e.key === 'Backspace' && !this.value && i > 0) {
+                    cells[i - 1].focus();
+                    cells[i - 1].value = '';
+                    sync();
+                    e.preventDefault();
+                } else if (e.key === 'ArrowLeft' && i > 0) {
+                    cells[i - 1].focus();
+                    e.preventDefault();
+                } else if (e.key === 'ArrowRight' && i < cells.length - 1) {
+                    cells[i + 1].focus();
+                    e.preventDefault();
+                }
+            });
+
+            cell.addEventListener('focus', function () {
+                this.select();
+            });
+
+            // Paste — butun parolni katakchalarga yoyadi
+            cell.addEventListener('paste', function (e) {
+                e.preventDefault();
+                const text = (e.clipboardData || window.clipboardData)
+                    .getData('text').replace(/\s/g, '').slice(0, cells.length - i);
+                for (let k = 0; k < text.length; k++) {
+                    cells[i + k].value = text[k];
+                }
+                const next = Math.min(i + text.length, cells.length - 1);
+                cells[next].focus();
+                sync();
+            });
         });
+
+        if (toggle) {
+            toggle.addEventListener('click', function () {
+                const show = cells[0].type === 'password';
+                cells.forEach(c => c.type = show ? 'text' : 'password');
+                this.classList.toggle('active', show);
+            });
+        }
+
+        return {
+            cells,
+            getValue: () => cells.map(c => c.value).join(''),
+            // Birinchi 8 ta to'liq va orada bo'sh katak yo'qligini tekshiradi
+            isValid() {
+                const val = this.getValue();
+                if (val.length < MIN_LEN) return false;
+                // 9 yoki 10-katak to'ldirilgan bo'lsa, oldingilari bo'sh bo'lmasligi kerak
+                for (let k = 0; k < cells.length; k++) {
+                    if (!cells[k].value && cells.slice(k + 1).some(c => c.value)) return false;
+                }
+                return true;
+            },
+            markError() {
+                cells.forEach((c, k) => {
+                    if (k < MIN_LEN && !c.value) c.classList.add('is-error');
+                });
+            },
+            clear() {
+                cells.forEach(c => { c.value = ''; c.classList.remove('is-error'); });
+                hidden.value = '';
+            },
+            sync
+        };
     }
 
-    if (togglePassword2) {
-        togglePassword2.addEventListener("click", function () {
-            confirmPassword.type = confirmPassword.type === "password" ? "text" : "password";
-            this.classList.toggle('active');
-        });
-    }
+    const passwordGroup = initPasswordGroup('passwordGroup', 'password', 'togglePassword1');
+    const confirmGroup = initPasswordGroup('confirmGroup', 'confirm_password', 'togglePassword2');
 
     const mathLabel = document.getElementById('mathLabel');
     const mathAnswer = document.getElementById('math_answer');
@@ -373,38 +648,72 @@
         mathLabel.innerText = `Quyidagi amalni yeching: ${num1} + ${num2} = ?`;
     }
 
+    /* ====== TOAST FUNKSIYASI ====== */
+    const toastEl = document.getElementById('toastAlert');
+    const toastText = document.getElementById('toastText');
+    const toastClose = document.getElementById('toastClose');
+    let toastTimer = null;
+
+    function hideToast() {
+        clearTimeout(toastTimer);
+        toastEl.classList.remove('show');
+    }
+
+    function showToast(message, shakeEl) {
+        clearTimeout(toastTimer);
+        toastText.innerText = message;
+
+        // Animatsiyani qayta boshlash (ketma-ket xatolarda ham ishlashi uchun)
+        toastEl.classList.remove('show');
+        void toastEl.offsetWidth;
+        toastEl.classList.add('show');
+
+        toastTimer = setTimeout(hideToast, 4000);
+
+        if (shakeEl) {
+            shakeEl.classList.remove('shake');
+            void shakeEl.offsetWidth;
+            shakeEl.classList.add('shake');
+        }
+    }
+
+    if (toastClose) toastClose.addEventListener('click', hideToast);
+
     const form = document.getElementById('registerForm');
     if (form) {
         form.addEventListener('submit', function (e) {
-            const passwordValue = password.value;
-            const confirmValue = confirmPassword.value;
+            passwordGroup.sync();
+            confirmGroup.sync();
+
+            const passwordValue = passwordGroup.getValue();
+            const confirmValue = confirmGroup.getValue();
             const mathValue = parseInt(mathAnswer.value);
 
             if (usernameIsTaken) {
-                alert("Iltimos boshqa username tanlang, bu allaqachon band!");
+                showToast("Iltimos boshqa username tanlang, bu allaqachon band!", usernameInput);
                 e.preventDefault();
                 usernameInput.focus();
                 return;
             }
 
-            if (passwordValue.length < 8) {
-                alert("Parol kamida 8 ta belgi bo'lishi kerak!");
+            if (!passwordGroup.isValid()) {
+                showToast("Parol kamida 8 ta belgi bo'lishi kerak! (dastlabki 8 ta katakni to'ldiring, oxirgi 2 tasi ixtiyoriy)", document.getElementById('passwordGroup'));
                 e.preventDefault();
-                password.value = '';
-                confirmPassword.value = '';
+                passwordGroup.markError();
                 return;
             }
 
-            if (passwordValue !== confirmValue) {
-                alert("Parollar mos emas!");
+            if (!confirmGroup.isValid() || passwordValue !== confirmValue) {
+                showToast("Parollar mos emas!", document.getElementById('confirmGroup'));
                 e.preventDefault();
-                password.value = '';
-                confirmPassword.value = '';
+                passwordGroup.clear();
+                confirmGroup.clear();
+                passwordGroup.cells[0].focus();
                 return;
             }
 
             if (mathValue !== correctAnswer) {
-                alert("Matematik amal xato! Iltimos qayta urinib ko'ring.");
+                showToast("Matematik amal xato! Iltimos qayta urinib ko'ring.", mathAnswer);
                 e.preventDefault();
                 mathAnswer.value = '';
                 return;
