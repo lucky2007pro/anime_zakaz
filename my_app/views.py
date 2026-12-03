@@ -29,6 +29,7 @@ from django.http import Http404
 from django.contrib.auth import update_session_auth_hash
 import requests
 from urllib.parse import urlparse, urljoin
+from django.utils.http import url_has_allowed_host_and_scheme
 
 
 from .models import *
@@ -171,7 +172,7 @@ def register(request):
         user.save()
 
         messages.success(request, "Akaunt yaratildi")
-        return redirect('login')
+        return redirect('')
 
     return render(request, 'register.html', context)
 
@@ -191,11 +192,25 @@ def login(request):
         if user:
             auth_login(request, user)
             request.session['mp3_played'] = False
-            request.session['show_welcome'] = True   # <-- shu qator qo'shildi
+            request.session['show_welcome'] = True
+
+            # 1) qaytish manzilini o'qiymiz
+            next_url = request.POST.get('next') or request.GET.get('next')
+
+            # 2) manzil bor va o'z saytimizniki bo'lsa, o'sha yerga yuboramiz
+            if next_url and url_has_allowed_host_and_scheme(
+                next_url,
+                allowed_hosts={request.get_host()},
+                require_https=request.is_secure(),
+            ):
+                return redirect(next_url)
+
+            # 3) aks holda bosh sahifaga
             return redirect('home')
         else:
             messages.error(request, "Login yoki parol noto‘g‘ri")
-            return redirect('login')
+            # xato parolda ham ?next= yo'qolmasin
+            return redirect(request.get_full_path())
 
     return render(request, 'login.html', context)
 
