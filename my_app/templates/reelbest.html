@@ -46,7 +46,7 @@
         </div>
         {% endif %}
 
-        <!-- "Animeni ko'rish" — endi kichik pill-tugma -->
+        <!-- "Animeni ko'rish" tugmasi -->
         {% if reel.movie %}
         <a class="rb-anime-btn" href="{% url 'movie_detail' reel.movie.id %}">
           <span class="rb-anime-btn-icon">
@@ -170,12 +170,12 @@
     text-shadow: 0 1px 3px rgba(0,0,0,.7);
   }
 
-  /* ===== CAPTION — mobilda yana biroz tepaga ko'tarildi ===== */
+  /* ===== CAPTION ===== */
   .rb-caption {
     position: absolute;
     left: 12px;
     right: 70px;
-    bottom: 92px; /* edi: 56px */
+    bottom: 92px;
     bottom: calc(92px + env(safe-area-inset-bottom, 0px));
     color: #fff;
     z-index: 6;
@@ -196,7 +196,7 @@
     text-shadow: 0 1px 3px rgba(0,0,0,.8);
   }
 
-  /* ===== "ANIMENI KO'RISH" TUGMASI (endi to'liq kenglikdagi panel emas) ===== */
+  /* ===== "ANIMENI KO'RISH" TUGMASI ===== */
   .rb-anime-btn {
     position: absolute;
     left: 12px;
@@ -245,6 +245,7 @@
 
   .rb-empty { color: #fff; text-align: center; padding-top: 40vh; }
 
+  /* ===== IZOHLAR PANELI ===== */
   .rb-comments-panel {
     position: fixed;
     left: 0; right: 0; bottom: -70vh;
@@ -365,7 +366,7 @@
   })();
   {% endif %}
 
-  // ===== Video autoplay faqat ekranda ko'rinayotgan reelda =====
+  // ===== Video autoplay + manzil satrida reel ID =====
   const videos = document.querySelectorAll('.rb-video');
   const viewedOnce = new Set();
 
@@ -377,6 +378,13 @@
 
       if (entry.isIntersecting && entry.intersectionRatio > 0.6) {
         video.play().catch(() => {});
+
+        // Ekrandagi reelning ID sini manzil satriga yozamiz
+        const newUrl = `/reels/${reelId}/`;
+        if (window.location.pathname !== newUrl) {
+          history.replaceState(history.state, '', newUrl);
+        }
+
         if (!viewedOnce.has(reelId)) {
           viewedOnce.add(reelId);
           postForm(`/reels/${reelId}/view/`);
@@ -387,8 +395,10 @@
     });
   }, { threshold: [0, 0.6, 1] });
 
+  // MUHIM: shu qator bo'lmasa observer umuman ishlamaydi
   videos.forEach(v => observer.observe(v));
 
+  // Video ustiga bosilganda pauza / davom ettirish
   videos.forEach(v => {
     v.addEventListener('click', () => {
       if (v.paused) v.play(); else v.pause();
@@ -418,7 +428,6 @@
 
   let activeReelId = null;
   let replyToId = null;
-  let replyToUser = null;
 
   function escapeHtml(str) {
     const d = document.createElement('div');
@@ -455,7 +464,6 @@
 
   function setReplyTarget(id, user) {
     replyToId = id;
-    replyToUser = user;
     replyContextText.textContent = `Javob: @${user}`;
     replyContext.style.display = 'flex';
     input.placeholder = `@${user} ga javob yozing...`;
@@ -464,17 +472,23 @@
 
   function clearReplyTarget() {
     replyToId = null;
-    replyToUser = null;
     replyContext.style.display = 'none';
     input.placeholder = 'Izoh yozing...';
+  }
+
+  function loadComments(reelId) {
+    fetch(`/reels/${reelId}/comments/`)
+      .then(r => r.json())
+      .then(data => renderComments(data.comments));
   }
 
   function openComments(reelId) {
     activeReelId = reelId;
     clearReplyTarget();
+    list.innerHTML = '';
     panel.classList.add('open');
     overlay.classList.add('open');
-    fetch(`/reels/${reelId}/comments/`).then(r => r.json()).then(data => renderComments(data.comments));
+    loadComments(reelId);
   }
 
   function closeComments() {
@@ -492,7 +506,7 @@
   overlay.addEventListener('click', closeComments);
   cancelReplyBtn.addEventListener('click', clearReplyTarget);
 
-  // Reply tugmalarini bosishni delegatsiya orqali ushlaymiz (izohlar dinamik chizilgani uchun)
+  // Reply tugmalarini delegatsiya orqali ushlaymiz (izohlar dinamik chizilgani uchun)
   list.addEventListener('click', (e) => {
     const btn = e.target.closest('.rb-reply-btn');
     if (!btn) return;
@@ -502,18 +516,19 @@
   form.addEventListener('submit', (e) => {
     e.preventDefault();
     const text = input.value.trim();
-    if (!text || !activeReelId) return;
+    const reelId = activeReelId;
+    if (!text || !reelId) return;
 
     const payload = { text };
     if (replyToId) payload.parent_id = replyToId;
 
-    postForm(`/reels/${activeReelId}/comment/`, payload).then(data => {
+    postForm(`/reels/${reelId}/comment/`, payload).then(data => {
       if (data.status === 'ok') {
         input.value = '';
         clearReplyTarget();
-        const slide = document.querySelector(`.rb-slide[data-reel-id="${activeReelId}"]`);
+        const slide = document.querySelector(`.rb-slide[data-reel-id="${reelId}"]`);
         slide.querySelector('.rb-comment-count').textContent = data.total_comments;
-        fetch(`/reels/${activeReelId}/comments/`).then(r => r.json()).then(d => renderComments(d.comments));
+        if (activeReelId === reelId) loadComments(reelId);
       }
     });
   });
