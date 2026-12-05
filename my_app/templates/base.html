@@ -779,7 +779,7 @@
             grid-column: 1 / -1;
         }
 
-        /* ==================== MOBILE MENU BOX (eski — endi ishlatilmaydi, saqlab qo'yildi) ==================== */
+        /* ==================== MOBILE MENU BOX (bitta box, skrollanadi) ==================== */
         .mobile-menu-box {
             flex: 1 1 auto;
             min-height: 0;
@@ -929,7 +929,7 @@
 
         .mobile-profile-action:hover { background: rgba(0, 243, 255, 0.14); }
 
-        /* ==================== MOBIL — SO'NGGI KO'RILGAN ANIMELAR (VIP panel oxirida) ==================== */
+        /* ==================== MOBIL — SO'NGGI KO'RILGAN ANIMELAR ==================== */
         .mobile-watched-section {
             flex-shrink: 0;
             margin-top: 10px;
@@ -991,258 +991,6 @@
             color: rgba(255,255,255,0.3);
             flex-shrink: 0;
         }
-
-        /* ============================================================
-           MENYU / VIP OBUNA — BITTA IXCHAM BOX (SWITCH) + PANELLAR
-        ============================================================ */
-        .mobile-switch {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 6px;
-            margin-top: 12px;
-            padding: 5px;
-            border-radius: 16px;
-            background: rgba(255,255,255,0.04);
-            border: 1px solid rgba(255,255,255,0.08);
-            box-shadow: inset 0 2px 6px rgba(0,0,0,0.35);
-            flex-shrink: 0;
-        }
-
-        .mobile-switch-btn {
-            display: flex;
-            flex-direction: row;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            padding: 8px 6px;
-            border-radius: 12px;
-            border: 1px solid rgba(255,255,255,0.10);
-            background: linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.03) 100%);
-            color: #e8e8f0;
-            font-family: 'Outfit', sans-serif;
-            font-size: 0.72rem;
-            font-weight: 900;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-            white-space: nowrap;
-            cursor: pointer;
-            -webkit-tap-highlight-color: transparent;
-            user-select: none;
-            box-shadow:
-                0 3px 0 rgba(0,0,0,0.55),
-                0 5px 10px rgba(0,0,0,0.30),
-                inset 0 1px 0 rgba(255,255,255,0.18);
-            transition: transform 0.15s ease, box-shadow 0.15s ease, color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
-        }
-
-        .mobile-switch-btn i {
-            font-size: 1.1rem;
-            color: var(--text-dim);
-            transition: color 0.2s ease;
-        }
-
-        .mobile-switch-btn:active {
-            transform: translateY(2px);
-            box-shadow:
-                0 1px 0 rgba(0,0,0,0.55),
-                0 2px 5px rgba(0,0,0,0.30),
-                inset 0 1px 0 rgba(255,255,255,0.12);
-        }
-
-        .mobile-switch-btn.active {
-            color: var(--accent);
-            border-color: rgba(0,243,255,0.45);
-            background: linear-gradient(180deg, rgba(0,243,255,0.20) 0%, rgba(0,243,255,0.05) 100%);
-            box-shadow:
-                0 3px 0 rgba(0,90,100,0.7),
-                0 5px 10px rgba(0,0,0,0.30),
-                0 0 14px rgba(0,243,255,0.15),
-                inset 0 1px 0 rgba(255,255,255,0.22);
-        }
-        .mobile-switch-btn.active i { color: var(--accent); }
-
-        .mobile-switch-btn.vip-switch i { color: #fbbf24; }
-        .mobile-switch-btn.vip-switch.active {
-            color: #fbbf24;
-            border-color: rgba(251,191,36,0.5);
-            background: linear-gradient(180deg, rgba(251,191,36,0.22) 0%, rgba(251,191,36,0.05) 100%);
-            box-shadow:
-                0 3px 0 rgba(120,80,0,0.75),
-                0 5px 10px rgba(0,0,0,0.30),
-                0 0 14px rgba(251,191,36,0.15),
-                inset 0 1px 0 rgba(255,255,255,0.22);
-        }
-        .mobile-switch-btn.vip-switch.active i { color: #fbbf24; }
-
-        /* Panellar */
-        .mobile-panel {
-            display: none;
-            flex-direction: column;
-            margin-top: 16px;
-            margin-bottom: 10px;
-            flex-shrink: 0;
-        }
-
-        .mobile-panel.active {
-            display: flex;
-            animation: panelIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-
-        @keyframes panelIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to   { opacity: 1; transform: translateY(0); }
-        }
-
-        .mobile-panel form { width: 100%; }
-
-        /* Box'siz, alohida "tugma" ko'rinishidagi menyu tugmalari */
-        .mobile-btn {
-            border: 1px solid rgba(255,255,255,0.10);
-            border-radius: 16px;
-            padding: 14px 16px;
-            background: linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.035) 100%);
-            box-shadow:
-                0 4px 0 rgba(0,0,0,0.55),
-                0 8px 14px rgba(0,0,0,0.30),
-                inset 0 1px 0 rgba(255,255,255,0.16);
-            transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.2s ease, color 0.2s ease;
-        }
-
-        .mobile-btn:hover {
-            transform: translateY(-1px);
-            background: linear-gradient(180deg, rgba(0,243,255,0.16) 0%, rgba(0,243,255,0.04) 100%);
-        }
-
-        .mobile-btn:active {
-            transform: translateY(3px);
-            box-shadow:
-                0 1px 0 rgba(0,0,0,0.55),
-                0 3px 6px rgba(0,0,0,0.30),
-                inset 0 1px 0 rgba(255,255,255,0.10);
-        }
-
-        .mobile-btn.mobile-menu-logout:hover {
-            background: linear-gradient(180deg, rgba(255,59,48,0.20) 0%, rgba(255,59,48,0.05) 100%);
-            transform: translateY(-1px);
-        }
-
-        button.mobile-btn { width: 100%; text-align: left; cursor: pointer; }
-
-        /* Bilinadigan hr */
-        .mobile-hr-vis {
-            border: none;
-            height: 1px;
-            margin: 9px 12px;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.32), transparent);
-            flex-shrink: 0;
-        }
-
-        /* ---------- MENYU ICONLARI — har biriga alohida, sokin (yumshoq) rang ---------- */
-        .mobile-menu-item i.ic-home     { color: #7fcfd4; }  /* yumshoq firuza */
-        .mobile-menu-item i.ic-notice   { color: #e3b98a; }  /* yumshoq shaftoli */
-        .mobile-menu-item i.ic-catalog  { color: #8fb4e3; }  /* yumshoq ko'k */
-        .mobile-menu-item i.ic-chat     { color: #9fd0a4; }  /* yumshoq yashil */
-        .mobile-menu-item i.ic-news     { color: #c3a8e0; }  /* yumshoq binafsha */
-        .mobile-menu-item i.ic-reels    { color: #e59fb3; }  /* yumshoq atirgul */
-        .mobile-menu-item i.ic-aloqa    { color: #8fd6c6; }  /* yumshoq yalpiz */
-        .mobile-menu-item i.ic-settings { color: #aab3c7; }  /* yumshoq kulrang-ko'k */
-
-        /* ---------- VIP PANEL ---------- */
-        .vip-benefits {
-            list-style: none;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .vip-benefits li {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 11px 14px;
-            border-radius: 14px;
-            font-size: 0.86rem;
-            font-weight: 700;
-            color: #e8e8f0;
-            background: linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(255,255,255,0.03) 100%);
-            border: 1px solid rgba(255,255,255,0.08);
-            box-shadow: 0 3px 0 rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.12);
-        }
-
-        .vip-benefits li i { font-size: 1.15rem; color: #fbbf24; flex-shrink: 0; }
-
-        .vip-benefits li + li { margin-top: 8px; }
-
-        .vip-prices-title {
-            margin-top: 18px;
-            margin-bottom: 10px;
-            text-align: center;
-            font-size: 0.72rem;
-            font-weight: 900;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-            color: var(--text-dim);
-        }
-
-        .vip-plans {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .vip-plan {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            padding: 14px 16px;
-            border-radius: 16px;
-            text-decoration: none;
-            color: #fff;
-            background: linear-gradient(180deg, rgba(251,191,36,0.16) 0%, rgba(251,191,36,0.04) 100%);
-            border: 1px solid rgba(251,191,36,0.30);
-            box-shadow:
-                0 4px 0 rgba(110,75,0,0.75),
-                0 8px 14px rgba(0,0,0,0.30),
-                inset 0 1px 0 rgba(255,255,255,0.18);
-            -webkit-tap-highlight-color: transparent;
-            transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.2s ease;
-        }
-
-        .vip-plan + .vip-plan { margin-top: 11px; }
-
-        .vip-plan:hover { transform: translateY(-1px); }
-
-        .vip-plan:active {
-            transform: translateY(3px);
-            box-shadow:
-                0 1px 0 rgba(110,75,0,0.75),
-                0 3px 6px rgba(0,0,0,0.30),
-                inset 0 1px 0 rgba(255,255,255,0.12);
-        }
-
-        .vip-plan-left { display: flex; flex-direction: column; gap: 2px; }
-        .vip-plan-name { font-size: 0.72rem; font-weight: 800; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
-        .vip-plan-price { font-size: 1.15rem; font-weight: 900; color: #fbbf24; }
-        .vip-plan-price small { font-size: 0.72rem; font-weight: 700; color: var(--text-dim); margin-left: 3px; }
-
-        .vip-plan-buy {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            padding: 8px 14px;
-            border-radius: 12px;
-            background: #fbbf24;
-            color: #1a1200;
-            font-size: 0.72rem;
-            font-weight: 900;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-            box-shadow: 0 3px 0 rgba(110,75,0,0.9);
-        }
-
-        .vip-plan-buy i { color: #1a1200; font-size: 1rem; }
-
-        /* VIP panel oxiridagi "So'nggi ko'rilganlar" */
-        .mobile-panel .mobile-watched-section { margin-top: 20px; }
 
         /* ==================== GENERIC PAGE ==================== */
         main.main-content {
@@ -1970,81 +1718,61 @@
             </div>
         </div>
 
-        <!-- ===== BITTA IXCHAM BOX ICHIDA: MENYU | VIP OBUNA ===== -->
-        <div class="mobile-switch">
-            <button type="button" class="mobile-switch-btn active" id="switchMenuBtn" onclick="switchMobilePanel('menu')">
-                <i class='bx bx-menu-alt-left'></i>
-                <span>Menyu</span>
-            </button>
-            <button type="button" class="mobile-switch-btn vip-switch" id="switchVipBtn" onclick="switchMobilePanel('vip')">
-                <i class='bx bxs-crown'></i>
-                <span>VIP obuna</span>
-            </button>
-        </div>
-
-        <!-- ===== PANEL 1: MENYU (box'siz, hamma tugma ko'rinib turadi) ===== -->
-        <div class="mobile-panel active" id="panelMenu">
-            <a href="{% url 'home' %}" class="mobile-menu-item mobile-btn">
-                <i class='bx bxs-home ic-home'></i>
+        <div class="mobile-menu-box">
+            <a href="{% url 'home' %}" class="mobile-menu-item">
+                <i class='bx bxs-home' style="color:#00f3ff;"></i>
                 Bosh sahifa
                 <i class='bx bx-chevron-right m-arrow'></i>
             </a>
-            <hr class="mobile-hr mobile-hr-vis">
 
-            <a href="{% url 'notice' %}" class="mobile-menu-item mobile-btn">
-                <i class='bx bx-bell ic-notice'></i>
+            <a href="{% url 'notice' %}" class="mobile-menu-item">
+                <i class='bx bx-bell'></i>
                 Bildirishnomalar
                 {% if unread_notices_count %}
                     <span class="notice-count-pill">{% if unread_notices_count > 9 %}9+{% else %}{{ unread_notices_count }}{% endif %}</span>
                 {% endif %}
                 <i class='bx bx-chevron-right m-arrow'></i>
             </a>
-            <hr class="mobile-hr mobile-hr-vis">
 
-            <a href="{% url 'anime_catalog' %}" class="mobile-menu-item mobile-btn">
-                <i class='bx bx-play-circle ic-catalog'></i>
+            <a href="{% url 'anime_catalog' %}" class="mobile-menu-item">
+                <i class='bx bx-play-circle'></i>
                 Katalog
                 <i class='bx bx-chevron-right m-arrow'></i>
             </a>
-            <hr class="mobile-hr mobile-hr-vis">
 
-            <a href="{% url 'chat' %}" class="mobile-menu-item mobile-btn">
-                <i class='bx bx-message-dots ic-chat'></i>
+            <a href="{% url 'chat' %}" class="mobile-menu-item">
+                <i class='bx bx-message-dots'></i>
                 Umumiy chat
                 <i class='bx bx-chevron-right m-arrow'></i>
             </a>
-            <hr class="mobile-hr mobile-hr-vis">
 
-            <a href="{% url 'news_feed' %}" class="mobile-menu-item mobile-btn">
-                <i class='bx bx-news ic-news'></i>
+            <a href="{% url 'news_feed' %}" class="mobile-menu-item">
+                <i class='bx bx-news'></i>
                 Yangiliklar
                 <i class='bx bx-chevron-right m-arrow'></i>
             </a>
-            <hr class="mobile-hr mobile-hr-vis">
 
-            <a href="{% url 'reels' %}" class="mobile-menu-item mobile-btn">
-                <i class='bx bx-video ic-reels'></i>
+            <a href="{% url 'reels' %}" class="mobile-menu-item">
+                <i class='bx bx-video'></i>
                 Reels
                 <i class='bx bx-chevron-right m-arrow'></i>
             </a>
-            <hr class="mobile-hr mobile-hr-vis">
 
-            <a href="{% url 'aloqa' %}" class="mobile-menu-item mobile-btn">
-                <i class='bx bx-support ic-aloqa'></i>
+            <a href="{% url 'aloqa' %}" class="mobile-menu-item">
+                <i class='bx bx-support'></i>
                 Aloqa
                 <i class='bx bx-chevron-right m-arrow'></i>
             </a>
-            <hr class="mobile-hr mobile-hr-vis">
 
-            <a href="{% url 'settings_general' %}" class="mobile-menu-item mobile-btn">
-                <i class='bx bx-cog ic-settings'></i>
+            <a href="{% url 'settings_general' %}" class="mobile-menu-item">
+                <i class='bx bx-cog'></i>
                 Sozlamalar
                 <i class='bx bx-chevron-right m-arrow'></i>
             </a>
 
             {% if request.user.is_staff or request.user.is_superuser or request.user.is_admin_user %}
-            <hr class="mobile-hr mobile-hr-vis">
-            <a href="{% url 'admin_dashboard' %}" class="mobile-menu-item mobile-btn mobile-menu-admin">
+            <div class="mobile-menu-divider"></div>
+            <a href="{% url 'admin_dashboard' %}" class="mobile-menu-item mobile-menu-admin">
                 <i class='bx bx-shield-quarter'></i>
                 ⚙️ Admin dashboard
                 <i class='bx bx-chevron-right m-arrow'></i>
@@ -2052,77 +1780,14 @@
             {% endif %}
 
             {% if request.user.is_authenticated %}
-            <hr class="mobile-hr mobile-hr-vis">
+            <div class="mobile-menu-divider"></div>
             <form action="{% url 'logout' %}" method="post">
                 {% csrf_token %}
-                <button type="submit" class="mobile-menu-item mobile-btn mobile-menu-logout">
+                <button type="submit" class="mobile-menu-item mobile-menu-logout">
                     <i class='bx bx-right-arrow-circle'></i>
                     Hisobdan chiqish
                 </button>
             </form>
-            {% endif %}
-        </div>
-
-        <!-- ===== PANEL 2: VIP OBUNA (Menyu tugmalari yo'qoladi, shu chiqadi) ===== -->
-        <div class="mobile-panel" id="panelVip">
-            <ul class="vip-benefits">
-                <li><i class='bx bx-block'></i> Reklamasiz tomosha</li>
-                <li><i class='bx bx-movie-play'></i> Yuqori sifatli ko'rish</li>
-                <li><i class='bx bx-palette'></i> Premium mavzu va fonlar</li>
-                <li><i class='bx bxs-badge-check'></i> Profilda VIP belgisi</li>
-            </ul>
-
-            <p class="vip-prices-title">— Narxlar —</p>
-
-            <div class="vip-plans">
-                <a href="{% url 'hisobim_page' %}?plan=5000" class="vip-plan">
-                    <div class="vip-plan-left">
-                        <span class="vip-plan-name">1-tarif</span>
-                        <span class="vip-plan-price">5 000 <small>so'm</small></span>
-                    </div>
-                    <span class="vip-plan-buy">Sotib olish <i class='bx bx-chevron-right'></i></span>
-                </a>
-
-                <a href="{% url 'hisobim_page' %}?plan=10000" class="vip-plan">
-                    <div class="vip-plan-left">
-                        <span class="vip-plan-name">2-tarif</span>
-                        <span class="vip-plan-price">10 000 <small>so'm</small></span>
-                    </div>
-                    <span class="vip-plan-buy">Sotib olish <i class='bx bx-chevron-right'></i></span>
-                </a>
-
-                <a href="{% url 'hisobim_page' %}?plan=28000" class="vip-plan">
-                    <div class="vip-plan-left">
-                        <span class="vip-plan-name">3-tarif</span>
-                        <span class="vip-plan-price">28 000 <small>so'm</small></span>
-                    </div>
-                    <span class="vip-plan-buy">Sotib olish <i class='bx bx-chevron-right'></i></span>
-                </a>
-
-                <a href="{% url 'hisobim_page' %}?plan=51000" class="vip-plan">
-                    <div class="vip-plan-left">
-                        <span class="vip-plan-name">4-tarif</span>
-                        <span class="vip-plan-price">51 000 <small>so'm</small></span>
-                    </div>
-                    <span class="vip-plan-buy">Sotib olish <i class='bx bx-chevron-right'></i></span>
-                </a>
-            </div>
-
-            {% if last_watched_movies %}
-            <div class="mobile-watched-section">
-                <p class="mobile-section-label">So'nggi ko'rilganlar</p>
-                <div class="mobile-watched-grid">
-                    {% for movie in last_watched_movies|slice:":2" %}
-                    <a href="{% url 'movie_detail' movie.id %}" class="mobile-watched-card">
-                        <img src="{% if movie.image %}{{ movie.image.url }}{% else %}{% static 'images/default.svg' %}{% endif %}"
-                             alt="{{ movie.title }}" loading="lazy">
-                        <div class="mobile-watched-overlay">
-                            <span class="mobile-watched-title">{{ movie.title }}</span>
-                        </div>
-                    </a>
-                    {% endfor %}
-                </div>
-            </div>
             {% endif %}
         </div>
 
@@ -2131,6 +1796,23 @@
             Qo'shimcha Bo'limlar
             <i class='bx bx-chevron-right m-arrow'></i>
         </a>
+
+        {% if last_watched_movies %}
+        <div class="mobile-watched-section">
+            <p class="mobile-section-label">So'nggi ko'rilganlar</p>
+            <div class="mobile-watched-grid">
+                {% for movie in last_watched_movies|slice:":2" %}
+                <a href="{% url 'movie_detail' movie.id %}" class="mobile-watched-card">
+                    <img src="{% if movie.image %}{{ movie.image.url }}{% else %}{% static 'images/default.svg' %}{% endif %}"
+                         alt="{{ movie.title }}" loading="lazy">
+                    <div class="mobile-watched-overlay">
+                        <span class="mobile-watched-title">{{ movie.title }}</span>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
 
         <div class="mobile-nav-footer">
             VERSION 4.5 &nbsp;•&nbsp; ANI BEST
@@ -2496,23 +2178,6 @@ document.addEventListener('keydown', function(e) {
         closeProfileMenu();
     }
 });
-
-
-/* ================= MENYU <-> VIP OBUNA PANEL ALMASHTIRISH ================= */
-function switchMobilePanel(name) {
-    var menuPanel = document.getElementById('panelMenu');
-    var vipPanel  = document.getElementById('panelVip');
-    var menuBtn   = document.getElementById('switchMenuBtn');
-    var vipBtn    = document.getElementById('switchVipBtn');
-    if (!menuPanel || !vipPanel) return;
-
-    var showVip = (name === 'vip');
-
-    menuPanel.classList.toggle('active', !showVip);
-    vipPanel.classList.toggle('active', showVip);
-    if (menuBtn) menuBtn.classList.toggle('active', !showVip);
-    if (vipBtn)  vipBtn.classList.toggle('active', showVip);
-}
 
 
 /* ================= PROFIL SIDEBAR ================= */
