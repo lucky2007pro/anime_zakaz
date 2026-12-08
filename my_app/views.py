@@ -3076,3 +3076,24 @@ def pp_role_delete(request, pk):
     role = get_object_or_404(ProfileRole, pk=pk, card__user=request.user)
     role.delete()
     return JsonResponse({'ok': True})
+
+
+
+def chibi_latest(request):
+    movies = (Movie.objects
+              .annotate(last_ep_at=Max('episodes__created_at'))
+              .filter(last_ep_at__isnull=False)
+              .order_by('-last_ep_at')[:3])
+    data = []
+    for m in movies:
+        e = m.episodes.order_by('-episode_number').first()   # eng katta qism raqami
+        if not e:
+            continue
+        data.append({
+            "title": m.title,
+            "episode": e.episode_number,
+            "url": reverse('movie_detail', args=[m.id]) + f"?episode={e.id}",
+            "created_at": m.last_ep_at.isoformat(),
+            "poster": m.image.url if m.image else "",
+        })
+    return JsonResponse(data, safe=False)
