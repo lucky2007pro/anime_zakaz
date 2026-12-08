@@ -1,0 +1,987 @@
+{% load static %}
+{# CHIBI MASCOT: base.html dan include qilinadi. Rasmlar: static/images/chibi/ #}
+{# Yangi qismlar (ixtiyoriy): context'da `latest_episodes` (list of dict) yoki url name='chibi_latest' (JSON) #}
+<style>
+/* ==================== CHIBI ==================== */
+.cb{
+    position:fixed; left:0; top:0; z-index:1000;      /* tab bar (998) va Bo'limlar boxi (999) USTIDA — oyoqlari bar ustida ko'rinadi */
+    width:calc(680px * var(--s, .26)); height:calc(1220px * var(--s, .26));
+    pointer-events:none; will-change:transform;
+    transform:translate(var(--x, 110vw), var(--y, 0px));
+    -webkit-tap-highlight-color:transparent;
+}
+.cb-view{position:absolute; inset:0; overflow:visible}
+.cb-rig{
+    position:absolute; left:0; top:0; width:736px; height:1310px;
+    transform:translate(calc(-40px * var(--s, .26)), calc(-50px * var(--s, .26))) scale(var(--s, .26));
+    transform-origin:0 0;
+}
+.cb-bob{position:absolute; inset:0; animation:cbBreath 3.4s ease-in-out infinite}
+.cb-l{position:absolute; left:0; top:0; width:736px; height:1310px; pointer-events:none}
+.cb-l img{position:absolute; display:block; max-width:none; height:auto; user-select:none; -webkit-user-drag:none}
+
+/* qo'l: osilib turgan holat — tepada (soch ostida), ko'tarilganda soch ustida */
+.g-armR{transform-origin:462px 612px}
+.cb[data-armup] .g-armR{z-index:9}
+.g-legL{transform-origin:285px 1010px}
+.g-legR{transform-origin:425px 1010px}
+.cb-head-sync{transform-origin:370px 575px; animation:cbSway 4.2s ease-in-out infinite}
+
+/* ko'zni yumish (pirpirash / "ignor") */
+.cb-lid{
+    position:absolute; width:84px; height:72px; background:#fdefe4;
+    border-radius:0 0 50% 50% / 0 0 60% 60%; border-bottom:7px solid #3b2420;
+    transform:scaleY(0); transform-origin:50% 0; animation:cbBlink 4.6s infinite;
+}
+.cb-lid.r{animation-delay:0s}
+
+/* gapiradigan quti */
+.cb-bubble{
+    position:absolute; left:50%; bottom:calc(100% + 6px);
+    min-width:120px; max-width:min(240px, calc(100vw - 20px)); width:max-content;
+    padding:10px 14px; border-radius:16px;
+    background:color-mix(in srgb, var(--bg-surface, #111118) 92%, transparent);
+    border:1px solid var(--accent, #00f3ff); color:var(--text-light, #fff);
+    font:700 .82rem/1.35 'Outfit', sans-serif; text-align:center;
+    box-shadow:0 8px 28px rgba(0,0,0,.45), 0 0 16px rgba(0,243,255,.12);
+    backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+    opacity:0; transform:translateX(calc(-50% + var(--bx, 0px))) translateY(8px) scale(.9);
+    transform-origin:50% 100%; transition:opacity .25s ease, transform .3s cubic-bezier(.22,1,.36,1);
+    pointer-events:none;
+}
+.cb-bubble.show{opacity:1; transform:translateX(calc(-50% + var(--bx, 0px))) translateY(0) scale(1)}
+.cb-bubble::after{
+    content:''; position:absolute; bottom:-7px; left:calc(50% - var(--bx, 0px)); width:12px; height:12px; margin-left:-6px;
+    background:inherit; border-right:1px solid var(--accent, #00f3ff); border-bottom:1px solid var(--accent, #00f3ff);
+    transform:rotate(45deg);
+}
+.cb-bubble .cb-rest{visibility:hidden}
+
+/* teginish maydoni */
+.cb-hit{
+    position:absolute; left:14%; right:14%; top:8%; bottom:2%; pointer-events:auto;
+    touch-action:pan-y; cursor:pointer; -webkit-user-select:none; user-select:none; outline:none;
+}
+/* o'tirganda oyoqlari tab bar tugmalarini to'smasin */
+.cb[data-sit] .cb-hit{bottom:22%}
+
+/* ===== o'tirish — oyoqlari osilib tebranadi ===== */
+.cb[data-sit] .g-legL{animation:cbKickL 2.2s ease-in-out infinite}
+.cb[data-sit] .g-legR{animation:cbKickR 2.2s ease-in-out infinite}
+
+/* ===== sahifa skroll bo'layotganda — boshi qimirlaydi ===== */
+.cb[data-scroll] .cb-head-sync{animation:cbScrollHead .55s ease-in-out infinite}
+
+/* ===== yurish ===== */
+.cb[data-walk] .cb-bob{animation:cbWalkBob .6s ease-in-out infinite}
+.cb[data-walk] .g-legL{animation:cbStepL .6s ease-in-out infinite}
+.cb[data-walk] .g-legR{animation:cbStepR .6s ease-in-out infinite}
+.cb[data-walk] .g-armR{animation:cbArmSwing .6s ease-in-out infinite}
+.cb[data-walk] .cb-head-sync{animation:cbWalkHead .6s ease-in-out infinite}
+
+/* ===== uxlayapti (60 soniya tegilmasa) ===== */
+.cb[data-sleep] .cb-lid{animation:none; transform:scaleY(1)}
+.cb[data-sleep] .cb-head-sync{animation:cbNod 3.2s ease-in-out infinite}
+.cb[data-sleep] .cb-bob{animation-duration:5s}
+.cb-zzz{
+    position:absolute; left:60%; top:8%; display:none; pointer-events:none;
+    font-family:'Outfit', sans-serif; font-weight:900; line-height:1;
+    font-size:calc(190px * var(--s, .26)); color:var(--accent, #00f3ff); text-shadow:0 2px 8px rgba(0,0,0,.55);
+}
+.cb[data-sleep] .cb-zzz{display:block}
+.cb-zzz i{position:absolute; left:0; top:0; font-style:normal; opacity:0; animation:cbZ 2.8s ease-in-out infinite}
+.cb-zzz i:nth-child(2){animation-delay:.9s; font-size:.8em}
+.cb-zzz i:nth-child(3){animation-delay:1.8s; font-size:.65em}
+
+/* ===== salom (qo'l silkitish) ===== */
+.cb[data-wave] .g-armR{animation:cbWave .55s ease-in-out infinite alternate; transition:none}
+.cb[data-wave] .cb-head-sync{animation:cbSway 1.6s ease-in-out infinite}
+
+/* ===== gapirayotganda ===== */
+.cb[data-talk] .cb-head-sync{animation:cbTalk .32s ease-in-out infinite alternate}
+
+/* ===== "menga tegishma" — vaqtinchalik (JS ~2 soniyadan keyin data-ignore ni olib tashlaydi) ===== */
+.cb[data-ignore] *{animation:none !important}
+.cb[data-ignore] .cb-head-sync{transform:rotate(9deg) translate(16px,-4px); transition:transform .6s cubic-bezier(.22,1,.36,1)}
+.cb[data-ignore] .cb-lid{transform:scaleY(1)}
+.cb[data-ignore] .g-armR{transform:none}
+
+@keyframes cbBreath{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes cbSway{0%,100%{transform:rotate(-1.2deg)}50%{transform:rotate(1.2deg)}}
+@keyframes cbBlink{0%,93%,100%{transform:scaleY(0)}95.5%,97.5%{transform:scaleY(1)}}
+@keyframes cbWalkBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes cbStepL{0%,50%,100%{transform:none}25%{transform:translateY(-26px) rotate(-5deg)}}
+@keyframes cbStepR{0%,50%,100%{transform:none}75%{transform:translateY(-26px) rotate(5deg)}}
+@keyframes cbArmSwing{0%,100%{transform:rotate(9deg)}50%{transform:rotate(-9deg)}}
+@keyframes cbWalkHead{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+@keyframes cbKickL{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(7deg)}}
+@keyframes cbKickR{0%,100%{transform:rotate(7deg)}50%{transform:rotate(-6deg)}}
+@keyframes cbWave{from{transform:rotate(-128deg)}to{transform:rotate(-166deg)}}
+@keyframes cbTalk{from{transform:rotate(-1deg) translateY(0)}to{transform:rotate(1.4deg) translateY(-6px)}}
+@keyframes cbScrollHead{0%,100%{transform:rotate(-4deg) translateY(0)}50%{transform:rotate(4deg) translateY(-8px)}}
+@keyframes cbNod{0%,100%{transform:rotate(5deg) translateY(4px)}50%{transform:rotate(9deg) translateY(10px)}}
+@keyframes cbZ{
+    0%{opacity:0; transform:translate(0, 10px) scale(.6)}
+    25%{opacity:1}
+    100%{opacity:0; transform:translate(calc(120px * var(--s, .26)), calc(-320px * var(--s, .26))) scale(1.2)}
+}
+
+@media (prefers-reduced-motion: reduce){
+    .cb *, .cb-pop{animation:none !important}
+}
+
+/* ==================== CHIBI MENYU BOXI ==================== */
+.cbm{
+    position:fixed; left:0; bottom:0; z-index:1002;
+    width:min(310px, calc(100vw - 16px)); display:flex; flex-direction:column;
+    background:color-mix(in srgb, var(--bg-surface, #111118) 96%, transparent);
+    color:var(--text-light, #fff); border:1px solid var(--accent, #00f3ff); border-radius:18px;
+    box-shadow:0 14px 40px rgba(0,0,0,.55), 0 0 22px rgba(0,243,255,.14);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    font-family:'Outfit', sans-serif;
+    opacity:0; visibility:hidden; transform:translateY(12px) scale(.94); transform-origin:var(--ax, 50%) 100%;
+    transition:opacity .22s ease, transform .3s cubic-bezier(.22,1,.36,1), visibility 0s linear .3s;
+}
+.cbm.open{opacity:1; visibility:visible; transform:none; transition-delay:0s}
+.cbm-arrow{
+    position:absolute; bottom:-7px; left:var(--ax, 50%); width:12px; height:12px; margin-left:-6px;
+    background:color-mix(in srgb, var(--bg-surface, #111118) 100%, transparent);
+    border-right:1px solid var(--accent, #00f3ff); border-bottom:1px solid var(--accent, #00f3ff);
+    transform:rotate(45deg);
+}
+.cbm-head{display:flex; align-items:center; gap:8px; padding:12px 12px 8px 14px}
+.cbm-head b{flex:1; font-weight:800; font-size:.92rem; line-height:1.25}
+.cbm-x{
+    width:28px; height:28px; border-radius:50%; border:0; cursor:pointer; flex:none;
+    background:rgba(127,127,127,.18); color:inherit; font:700 .85rem/1 'Outfit', sans-serif;
+}
+.cbm-tabs{display:flex; gap:6px; padding:0 12px 8px}
+.cbm-tab{
+    flex:1; padding:8px 6px; border-radius:10px; border:1px solid rgba(127,127,127,.28); cursor:pointer;
+    background:transparent; color:inherit; font:700 .78rem/1.1 'Outfit', sans-serif;
+}
+.cbm-tab.on{background:var(--accent, #00f3ff); color:#001015; border-color:transparent}
+.cbm-pane{padding:2px 12px 12px; overflow:auto; min-height:0; border-radius:0 0 18px 18px; -webkit-overflow-scrolling:touch}
+.cbm-pane[hidden]{display:none}
+.cbm-sub{font-size:.72rem; opacity:.7; margin:2px 2px 8px; font-weight:600}
+.cbm-ep{
+    display:flex; align-items:center; gap:10px; padding:8px; margin-bottom:6px; border-radius:12px;
+    background:rgba(127,127,127,.12); color:inherit; text-decoration:none; min-width:0;
+}
+.cbm-ep:active{background:rgba(127,127,127,.24)}
+.cbm-ep img{width:38px; height:52px; border-radius:7px; object-fit:cover; flex:none; background:rgba(127,127,127,.25)}
+.cbm-ep-t{min-width:0; flex:1}
+.cbm-ep-t b{display:block; font-weight:800; font-size:.84rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.cbm-ep-t span{display:inline-block; margin-top:3px; padding:2px 8px; border-radius:20px; font-size:.7rem; font-weight:800; background:var(--accent, #00f3ff); color:#001015}
+.cbm-empty{padding:14px 6px; text-align:center; font-size:.82rem; opacity:.75; font-weight:600}
+.cbm-links{display:flex; gap:6px; margin-top:4px}
+.cbm-links a{
+    flex:1; text-align:center; padding:9px 6px; border-radius:10px; text-decoration:none; color:inherit;
+    border:1px solid rgba(127,127,127,.3); font-weight:800; font-size:.76rem;
+}
+.cbm-row{display:flex; align-items:center; gap:10px; padding:9px 2px; border-bottom:1px solid rgba(127,127,127,.18); font-size:.84rem; font-weight:700}
+.cbm-row > span{flex:1}
+.cbm-sw{
+    position:relative; width:42px; height:24px; border-radius:20px; border:0; cursor:pointer; flex:none;
+    background:rgba(127,127,127,.4); transition:background .2s;
+}
+.cbm-sw::after{content:''; position:absolute; top:3px; left:3px; width:18px; height:18px; border-radius:50%; background:#fff; transition:transform .2s}
+.cbm-sw[aria-checked="true"]{background:var(--accent, #00f3ff)}
+.cbm-sw[aria-checked="true"]::after{transform:translateX(18px)}
+.cbm-seg{display:flex; gap:4px}
+.cbm-seg button{
+    padding:5px 9px; border-radius:8px; border:1px solid rgba(127,127,127,.3); background:transparent; color:inherit; cursor:pointer;
+    font:700 .72rem/1 'Outfit', sans-serif;
+}
+.cbm-seg button.on{background:var(--accent, #00f3ff); color:#001015; border-color:transparent}
+.cbm-btn{
+    width:100%; margin-top:8px; padding:9px; border-radius:10px; border:1px solid rgba(127,127,127,.3);
+    background:transparent; color:inherit; cursor:pointer; font:800 .78rem/1 'Outfit', sans-serif;
+}
+
+/* ===== chibi yashirin — emoji kattaligidagi mini chibi (dumaloq border + animatsiya) ===== */
+.cb-pop{
+    position:fixed; right:12px; bottom:12px; z-index:1000; width:46px; height:46px; padding:0; border-radius:50%;
+    display:none; overflow:hidden; cursor:pointer;
+    background:var(--bg-surface, #111118); border:2px solid var(--accent, #00f3ff);
+    box-shadow:0 6px 18px rgba(0,0,0,.4);
+    animation:cbPopIn .5s cubic-bezier(.22,1.4,.36,1) both, cbPopBob 2.6s ease-in-out .5s infinite, cbPopRing 2.2s ease-out .5s infinite;
+    -webkit-tap-highlight-color:transparent;
+}
+.cb-mini{position:absolute; left:0; top:0; width:736px; height:1310px; transform-origin:0 0; transform:scale(.11) translate(-154px, -128px); pointer-events:none}
+.cb-mini img{position:absolute; display:block; max-width:none; height:auto; pointer-events:none}
+@keyframes cbPopIn{from{opacity:0; transform:scale(.3)}to{opacity:1; transform:scale(1)}}
+@keyframes cbPopBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes cbPopRing{
+    0%{box-shadow:0 6px 18px rgba(0,0,0,.4), 0 0 0 0 color-mix(in srgb, var(--accent, #00f3ff) 55%, transparent)}
+    80%,100%{box-shadow:0 6px 18px rgba(0,0,0,.4), 0 0 0 12px transparent}
+}
+</style>
+
+<div class="cb" id="cbChibi" data-pose="stand">
+    <div class="cb-bubble" id="cbBubble" role="status" aria-live="polite"><span class="cb-shown"></span><span class="cb-rest"></span></div>
+
+    <div class="cb-view" aria-hidden="true">
+        <div class="cb-rig">
+            <div class="cb-bob">
+                <!-- oyoqlar -->
+                <div class="cb-l g-legL">
+                    <img src="{% static 'images/chibi/leg_l.png' %}" alt="" loading="lazy" decoding="async" style="left:225px; top:1005px; width:100px">
+                    <img src="{% static 'images/chibi/boot_l.png' %}" alt="" loading="lazy" decoding="async" style="left:208px; top:1070px; width:138px">
+                </div>
+                <div class="cb-l g-legR">
+                    <img src="{% static 'images/chibi/leg_r.png' %}" alt="" loading="lazy" decoding="async" style="left:372px; top:1005px; width:104px">
+                    <img src="{% static 'images/chibi/boot_r.png' %}" alt="" loading="lazy" decoding="async" style="left:360px; top:1070px; width:136px">
+                </div>
+
+                <!-- orqa soch -->
+                <div class="cb-l cb-head-sync">
+                    <img src="{% static 'images/chibi/hair.png' %}" alt="" loading="lazy" decoding="async" style="left:65px; top:65px; width:619px">
+                </div>
+
+                <!-- tana + chap qo'l (tanaga yopishgan) -->
+                <div class="cb-l g-body">
+                    <img src="{% static 'images/chibi/body.png' %}" alt="" loading="lazy" decoding="async" style="left:127px; top:500px; width:472px">
+                    <img src="{% static 'images/chibi/hand_l.png' %}" alt="" loading="lazy" decoding="async" style="left:100px; top:812px; width:70px">
+                </div>
+
+                <!-- o'ng qo'l (salom / yurish) -->
+                <div class="cb-l g-armR">
+                    <img src="{% static 'images/chibi/sleeve_r.png' %}" alt="" loading="lazy" decoding="async" style="left:432px; top:588px; width:154px">
+                    <img src="{% static 'images/chibi/hand_r.png' %}" alt="" loading="lazy" decoding="async" style="left:520px; top:800px; width:78px">
+                </div>
+
+                <!-- bosh -->
+                <div class="cb-l cb-head-sync">
+                    <img src="{% static 'images/chibi/head.png' %}" alt="" loading="lazy" decoding="async" style="left:204px; top:188px; width:320px">
+                    <span class="cb-lid l" style="left:252px; top:388px"></span>
+                    <span class="cb-lid r" style="left:397px; top:377px"></span>
+                </div>
+
+                <!-- old soch -->
+                <div class="cb-l cb-head-sync">
+                    <img src="{% static 'images/chibi/hair_front.png' %}" alt="" loading="lazy" decoding="async" style="left:65px; top:65px; width:619px">
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="cb-zzz" aria-hidden="true"><i>Z</i><i>z</i><i>z</i></div>
+    <div class="cb-hit" id="cbHit" role="button" tabindex="0" aria-label="Chibi bilan gaplashish"></div>
+</div>
+
+<!-- chibi menyu boxi (.cb tashqarisida — transform ichida fixed buzilmasligi uchun) -->
+<div class="cbm" id="cbMenu" role="dialog" aria-label="Chibi menyusi" aria-hidden="true">
+    <div class="cbm-head">
+        <b>Nimani bilishni xohlaysan? 🤔</b>
+        <button type="button" class="cbm-x" id="cbMenuClose" aria-label="Yopish">✕</button>
+    </div>
+    <div class="cbm-tabs" role="tablist">
+        <button type="button" class="cbm-tab on" role="tab" data-tab="new">🎬 Yangi animelar</button>
+        <button type="button" class="cbm-tab" role="tab" data-tab="set">⚙️ Chibi sozlamalari</button>
+    </div>
+
+    <div class="cbm-pane" data-pane="new">
+        <div class="cbm-sub">Oxirgi qo'shilgan 3 ta qism</div>
+        <div id="cbEpList"></div>
+        <div class="cbm-links">
+            <a href="{% url 'anime_catalog' %}">📚 Katalog</a>
+            <a href="{% url 'hisobim_page' %}">👑 VIP</a>
+        </div>
+    </div>
+
+    <div class="cbm-pane" data-pane="set" hidden>
+        <div class="cbm-row"><span>💬 Chibi gapirsin</span><button type="button" class="cbm-sw" role="switch" data-pref="talk" aria-checked="true"></button></div>
+        <div class="cbm-row"><span>📜 Skrollda gapirsin</span><button type="button" class="cbm-sw" role="switch" data-pref="scrollTalk" aria-checked="true"></button></div>
+        <div class="cbm-row">
+            <span>📏 Kattaligi</span>
+            <div class="cbm-seg" id="cbSize">
+                <button type="button" data-size="0.85">Kichik</button>
+                <button type="button" data-size="1" class="on">O'rta</button>
+                <button type="button" data-size="1.2">Katta</button>
+            </div>
+        </div>
+        <button type="button" class="cbm-btn" id="cbReplay">👋 Salomlashishni qayta ko'rsat</button>
+        <button type="button" class="cbm-btn" id="cbHide">🙈 Chibini yashirish</button>
+    </div>
+    <span class="cbm-arrow"></span>
+</div>
+
+<!-- yashirin holatdagi mini chibi tugmasi -->
+<button type="button" class="cb-pop" id="cbPop" aria-label="Chibini chiqarish">
+    <span class="cb-mini" aria-hidden="true">
+        <img src="{% static 'images/chibi/hair.png' %}" alt="" loading="lazy" decoding="async" style="left:65px; top:65px; width:619px">
+        <img src="{% static 'images/chibi/head.png' %}" alt="" loading="lazy" decoding="async" style="left:204px; top:188px; width:320px">
+        <img src="{% static 'images/chibi/hair_front.png' %}" alt="" loading="lazy" decoding="async" style="left:65px; top:65px; width:619px">
+    </span>
+</button>
+
+{% if latest_episodes %}{{ latest_episodes|json_script:"chibiEpisodesData" }}{% endif %}
+{% url 'chibi_latest' as chibi_api %}
+
+<script>
+(function () {
+    'use strict';
+
+    /* ============ SOZLAMALAR ============ */
+    var GREET_ONCE = true;                 // true: salomlashish bir sessiyada 1 marta
+    var TXT_HELLO   = "Salom! ANI BEST saytiga xush kelibsiz! 👋";
+    var TXT_BACK    = "Men qaytdim! 😊";
+    var TXT_WAKE    = "Voy, uyg'onib ketdim! 😳";
+    var TXT_IGNORE  = "Menga tegishma, men qimirlamayman! 😤";
+    var TXT_CATALOG = "Bu yerda o'zingizga yoqqan bo'lim orqali kerakli animelarni topa olasiz! 🔍";
+    var TXT_PROFILE = "Hisobingiz orqali VIP sotib olib, yangi imkoniyatlardan foydalansak, nima deysiz? 👑";
+    var TXT_SCROLL  = [
+        "Pastga tushyapsiz, qiziq narsa topdingizmi? 👀",
+        "Skroll qilaverasiz, men esa kuzatib turibman 😄",
+        "Yangi animelarni ko'rdingizmi? Menga bossangiz, ko'rsataman! ✨",
+        "Ana, bir qiziq anime ko'zimga tashlandi! 🍿",
+        "Charchamadingizmi? Men hali tetikman! 💪"
+    ];
+    var K_GREETED = 'anibest_chibi_greeted';   // sessionStorage
+    var K_PAGE    = 'anibest_chibi_page_';     // sessionStorage
+    var K_MORE    = 'anibest_chibi_more';      // sessionStorage (Bo'limlar hint — sessiyada 1 marta)
+    var K_PREFS   = 'anibest_chibi_prefs';     // localStorage
+    var K_SEEN    = 'anibest_chibi_seen';      // localStorage (birinchi tashrifda chibi yashirin turadi)
+    var SCROLL_DIST = 700;                     // shuncha px skroldan keyin gapiradi
+    var SCROLL_GAP  = 20000;                   // gaplar orasidagi eng kam vaqt (ms)
+    var SLEEP_AFTER = 60000;                   // tegilmasa shuncha ms dan keyin uxlaydi
+    var MORE_HINT_AFTER = 10000;               // yashirin holatda hech narsa qilinmasa Bo'limlar ochiladi (ms)
+    var EP_COUNT = 3, EP_TITLE_MAX = 24;
+
+    var URLS = {
+        reels: "{% url 'reels' %}",
+        catalog: ["{% url 'anime_catalog' %}", "{% url 'anime_category' %}"],
+        profile: "{% url 'profile' %}"
+    };
+    var EP_API = "{{ chibi_api|escapejs }}";
+
+    var cb = document.getElementById('cbChibi');
+    var bubble = document.getElementById('cbBubble');
+    var hit = document.getElementById('cbHit');
+    var menu = document.getElementById('cbMenu');
+    var pop = document.getElementById('cbPop');
+    if (!cb || !bubble || !hit || !menu || !pop) return;
+
+    var shown = bubble.querySelector('.cb-shown');
+    var rest  = bubble.querySelector('.cb-rest');
+    var epList = document.getElementById('cbEpList');
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* ============ SAQLASH ============ */
+    var memSS = {}, memLS = {};
+    function ss(k) { try { return sessionStorage.getItem(k); } catch (e) { return memSS[k] || null; } }
+    function ssSet(k) { try { sessionStorage.setItem(k, '1'); } catch (e) { memSS[k] = '1'; } }
+    function ssDel(k) { try { sessionStorage.removeItem(k); } catch (e) {} delete memSS[k]; }
+    function ls(k) { try { return localStorage.getItem(k); } catch (e) { return memLS[k] || null; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { memLS[k] = v; } }
+
+    var prefs = { hidden: false, talk: true, scrollTalk: true, size: 1 };
+    try {
+        var raw = ls(K_PREFS);
+        if (raw) { var p = JSON.parse(raw); for (var k in prefs) if (p && typeof p[k] === typeof prefs[k]) prefs[k] = p[k]; }
+    } catch (e) {}
+    function savePrefs() { lsSet(K_PREFS, JSON.stringify(prefs)); }
+
+    try {
+        if (/[?&]chibi=reset/.test(location.search)) {
+            ssDel(K_GREETED); ssDel(K_MORE); ssDel(K_PAGE + 'catalog'); ssDel(K_PAGE + 'profile');
+            try { localStorage.removeItem(K_SEEN); } catch (e) {}
+            delete memLS[K_SEEN];
+        }
+    } catch (e) {}
+
+    /* ============ HOLAT ============ */
+    var seq = 0;              // bekor qilish uchun
+    var busy = false;
+    var menuOpen = false;
+    var hiddenNow = false;    // yashirin (mini tugma ko'rinadi)
+    var sleeping = false;
+    var lastAct = Date.now(); // chibi bilan oxirgi muloqot / harakat vaqti
+    var anims = [];
+    var cur = { x: 0, y: 0 };
+    var L = {};               // joylashuv (layout)
+
+    function isCancel(e) { return e === 'cancel' || (e && e.name === 'AbortError'); }
+    function noop() {}
+
+    function sleep(ms, id) {
+        return new Promise(function (res, rej) {
+            setTimeout(function () { id === seq ? res() : rej('cancel'); }, ms);
+        });
+    }
+
+    /* stsenariyni xavfsiz ishga tushirish */
+    function run(fn) {
+        var id = ++seq;
+        busy = true;
+        Promise.resolve().then(function () { return fn(id); }).then(function () {
+            if (id === seq) { busy = false; lastAct = Date.now(); }
+        }, function (e) {
+            if (id === seq) busy = false;
+            if (!isCancel(e)) console.warn('chibi:', e);
+        });
+        return id;
+    }
+
+    /* ============ SAHIFA TURI ============ */
+    function pageKind() {
+        function n(p) { return (p || '/').replace(/\/+$/, '') || '/'; }
+        var p = n(location.pathname);
+        for (var i = 0; i < URLS.catalog.length; i++) if (URLS.catalog[i] && n(URLS.catalog[i]) === p) return 'catalog';
+        if (URLS.profile && n(URLS.profile) === p) return 'profile';
+        if (URLS.reels && n(URLS.reels) === p) return 'reels';
+        return 'other';
+    }
+
+    /* ============ JOYLASHUV ============ */
+    function layout() {
+        var mobile = window.matchMedia('(max-width: 768px)').matches;
+        var bar = document.getElementById('bottomTabBar');
+        var barOk = !!(mobile && bar && !bar.classList.contains('tab-hidden') && getComputedStyle(bar).display !== 'none' && bar.getBoundingClientRect().height > 0);
+        var kind = pageKind();
+        var left = kind === 'reels';                  // reels sahifasida chibi chap tomonda
+        var s = (mobile ? 0.15 : 0.26) * prefs.size;
+        var W = 680 * s, H = 1220 * s;
+        var vw = document.documentElement.clientWidth, vh = window.innerHeight;
+        var floor = vh, xIdle;
+
+        if (barOk) {
+            var r = bar.getBoundingClientRect();
+            floor = r.top;
+            xIdle = left ? Math.max(10, r.left + 4) : Math.min(vw - W - 10, r.right - W - 4);
+        } else {
+            xIdle = left ? (mobile ? 8 : 18) : vw - W - (mobile ? 8 : 18);
+        }
+        L = {
+            left: left, mobile: mobile, barOk: barOk,
+            sit: barOk && kind !== 'catalog',         // katalogda tab bar ustiga o'tirmaydi (tik turadi)
+            s: s, W: W, H: H, vw: vw, vh: vh, floor: floor,
+            yStand: Math.round(floor - H + 2 * s),
+            sitDrop: Math.round(220 * s),
+            xIdle: Math.round(xIdle),
+            edge: left ? Math.round(-W - 30) : vw + 30
+        };
+        cb.style.setProperty('--s', s);
+        pop.style.bottom = Math.round(vh - floor + 10) + 'px';
+        pop.style.right = left ? 'auto' : '12px';
+        pop.style.left = left ? '12px' : 'auto';
+    }
+
+    function put(x, y) {
+        cur.x = x; cur.y = y;
+        cb.style.setProperty('--x', x + 'px');
+        cb.style.setProperty('--y', y + 'px');
+    }
+
+    function tween(x, y, dur, easing) {
+        var id = seq;
+        var from = 'translate(' + cur.x + 'px,' + cur.y + 'px)';
+        var to = 'translate(' + x + 'px,' + y + 'px)';
+        var a = cb.animate([{ transform: from }, { transform: to }], { duration: dur, easing: easing || 'ease-in-out', fill: 'forwards' });
+        anims.push(a);
+        return a.finished.then(function () {
+            if (id !== seq) throw 'cancel';
+            put(x, y);
+            a.cancel();
+        });
+    }
+
+    function hop(x, y, height, dur) {
+        var id = seq;
+        var a = cb.animate([
+            { transform: 'translate(' + x + 'px,' + y + 'px)' },
+            { transform: 'translate(' + x + 'px,' + (y - height) + 'px)', offset: .45, easing: 'cubic-bezier(.5,0,1,.6)' },
+            { transform: 'translate(' + x + 'px,' + (y + 2) + 'px)', offset: .72 },
+            { transform: 'translate(' + x + 'px,' + y + 'px)' }
+        ], { duration: dur, easing: 'ease-out', fill: 'forwards' });
+        anims.push(a);
+        return a.finished.then(function () { if (id !== seq) throw 'cancel'; put(x, y); a.cancel(); });
+    }
+
+    function walkTo(x, y) {
+        var dist = Math.abs(x - cur.x);
+        if (dist < 3 && Math.abs(y - cur.y) < 3) { return Promise.resolve(); }
+        var dur = Math.max(700, dist / (L.s * 380) * 1000);   // ~ tezlik masshtabga mos
+        cb.setAttribute('data-walk', '');
+        return tween(x, y, dur, 'linear').then(function () { cb.removeAttribute('data-walk'); });
+    }
+
+    function setSit(on) {
+        if (on) { cb.setAttribute('data-sit', ''); cb.setAttribute('data-pose', 'sit'); }
+        else    { cb.removeAttribute('data-sit'); cb.setAttribute('data-pose', 'stand'); }
+    }
+
+    function idlePlace() {
+        setSit(L.sit);
+        put(L.xIdle, L.sit ? L.yStand + L.sitDrop : L.yStand);
+    }
+
+    /* o'z joyiga (PC: pastki burchak; mobil: tab bar ustiga o'tirib) qaytish */
+    async function toIdle(id) {
+        layout();
+        var sitting = L.sit;
+        var standing = Math.abs(cur.y - L.yStand) < 2;
+        if (Math.abs(cur.x - L.xIdle) > 3 || (!sitting && !standing)) {
+            if (!standing) { setSit(false); await tween(cur.x, L.yStand, 260); }
+            await walkTo(L.xIdle, L.yStand);
+        }
+        if (sitting) {
+            if (!cb.hasAttribute('data-sit') || Math.abs(cur.y - (L.yStand + L.sitDrop)) > 2) {
+                setSit(true);
+                await tween(L.xIdle, L.yStand + L.sitDrop, 380, 'cubic-bezier(.22,1,.36,1)');
+            } else { put(L.xIdle, L.yStand + L.sitDrop); }
+        } else {
+            setSit(false); put(L.xIdle, L.yStand);
+        }
+    }
+
+    /* ============ GAP ============ */
+    function placeBubble() {
+        bubble.style.setProperty('--bx', '0px');
+        var w = bubble.offsetWidth, vw = document.documentElement.clientWidth;
+        var cx = cur.x + L.W / 2, want = cx - w / 2;
+        var clamped = Math.max(8, Math.min(want, vw - 8 - w));
+        bubble.style.setProperty('--bx', Math.round(clamped - want) + 'px');
+    }
+
+    function say(text, hold, id, force) {
+        if (!prefs.talk && !force) { return sleep(Math.min(hold, 900), id); }   // gapirish o'chiq
+        shown.textContent = '';
+        rest.textContent = text;
+        placeBubble();
+        bubble.classList.add('show');
+        cb.setAttribute('data-talk', '');
+        return new Promise(function (res, rej) {
+            var i = 0;
+            (function tick() {
+                if (id !== seq) { rej('cancel'); return; }
+                i++;
+                shown.textContent = text.slice(0, i);
+                rest.textContent = text.slice(i);
+                if (i < text.length) { setTimeout(tick, reduced ? 4 : 28); }
+                else {
+                    cb.removeAttribute('data-talk');
+                    setTimeout(function () {
+                        if (id !== seq) { rej('cancel'); return; }
+                        bubble.classList.remove('show');
+                        setTimeout(function () { id === seq ? res() : rej('cancel'); }, 260);
+                    }, hold);
+                }
+            })();
+        });
+    }
+
+    /* ============ TO'XTATISH ============ */
+    function stopEverything() {
+        seq++;
+        busy = false;
+        sleeping = false;
+        anims.forEach(function (a) { try { a.cancel(); } catch (e) {} });
+        anims = [];
+        put(cur.x, cur.y);                         // joriy joyida to'xtaydi
+        bubble.classList.remove('show');
+        ['data-walk', 'data-wave', 'data-talk', 'data-armup', 'data-ignore', 'data-scroll', 'data-sleep'].forEach(function (k) { cb.removeAttribute(k); });
+    }
+
+    /* ============ UYQU: 60 soniya tegilmasa o'tirib "Zzz..." qiladi, tegilsa uyg'onadi ============ */
+    function fallAsleep() {
+        sleeping = true;
+        run(async function (id) {
+            await toIdle(id);
+            if (!cb.hasAttribute('data-sit')) {            // PC: ekran chetiga o'tiradi
+                setSit(true);
+                await tween(L.xIdle, L.yStand + L.sitDrop, 450, 'cubic-bezier(.22,1,.36,1)');
+            }
+            cb.setAttribute('data-sleep', '');
+        });
+    }
+    function wake() {
+        stopEverything();                                  // sleeping = false, data-sleep olinadi
+        lastAct = Date.now();
+        run(async function (id) {
+            await say(TXT_WAKE, 1300, id, true);
+            await toIdle(id);
+        });
+    }
+    setInterval(function () {
+        if (hiddenNow || busy || menuOpen || sleeping || reduced || document.hidden) return;
+        if (Date.now() - lastAct >= SLEEP_AFTER) fallAsleep();
+    }, 3000);
+
+    /* ============ "MENGA TEGISHMA" — VAQTINCHALIK ============ */
+    function ignoreMe() {
+        if (menuOpen) closeMenu(true);
+        stopEverything();
+        cb.setAttribute('data-ignore', '');
+        run(async function (id) {
+            await say(TXT_IGNORE, 1500, id, true);
+            cb.removeAttribute('data-ignore');       // avvalgi holatga qaytadi (qotib qolmaydi)
+            await sleep(450, id);
+            await toIdle(id);
+        });
+    }
+
+    /* ============ TEGISH: tap => menyu, surish / bosib turish => "qimirlamayman" ============ */
+    var pd = null;
+    hit.addEventListener('pointerdown', function (e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        lastAct = Date.now();
+        if (sleeping) { pd = null; wake(); return; }
+        pd = { x: e.clientX, y: e.clientY, fired: false };
+        pd.timer = setTimeout(function () {
+            if (pd && !pd.fired) { pd.fired = true; ignoreMe(); }
+        }, 550);
+    });
+    hit.addEventListener('pointermove', function (e) {
+        if (!pd || pd.fired) return;
+        if (Math.hypot(e.clientX - pd.x, e.clientY - pd.y) > 14) {
+            pd.fired = true; clearTimeout(pd.timer); ignoreMe();
+        }
+    });
+    hit.addEventListener('pointerup', function () {
+        if (!pd) return;
+        clearTimeout(pd.timer);
+        var fired = pd.fired; pd = null;
+        if (!fired) { menuOpen ? closeMenu() : openMenu(); }
+    });
+    hit.addEventListener('pointercancel', function () { if (pd) { clearTimeout(pd.timer); pd = null; } });
+    hit.addEventListener('click', function (e) { e.preventDefault(); });
+    hit.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            if (sleeping) { wake(); return; }
+            menuOpen ? closeMenu() : openMenu();
+        }
+    });
+
+    /* ============ MENYU BOXI ============ */
+    var epCache = null, epTime = 0, epLoading = false;
+
+    function cut(s, n) {
+        s = String(s == null ? '' : s).trim();
+        return s.length > n ? s.slice(0, n - 1).replace(/\s+$/, '') + '...' : s;
+    }
+    function normEp(o) {
+        if (!o || typeof o !== 'object') return null;
+        var t = o.title || o.anime_title || o.name || (typeof o.anime === 'string' ? o.anime : '') || (o.anime && (o.anime.title || o.anime.name)) || '';
+        var n = o.episode != null ? o.episode : (o.episode_number != null ? o.episode_number : (o.number != null ? o.number : (o.ep != null ? o.ep : '')));
+        if (typeof n === 'object' && n) n = n.number || n.title || '';
+        return {
+            title: String(t), ep: String(n),
+            url: String(o.url || o.link || ''),
+            poster: String(o.poster || o.image || o.thumb || o.cover || ''),
+            ts: Date.parse(o.created_at || o.added || o.date || '') || 0
+        };
+    }
+    function pickEpisodes(arr) {
+        var list = (arr || []).map(normEp).filter(function (x) { return x && x.title; });
+        if (list.length && list.every(function (x) { return x.ts > 0; })) list.sort(function (a, b) { return b.ts - a.ts; });
+        return list.slice(0, EP_COUNT);
+    }
+    function epLabel(n) { return /^\d+$/.test(n) ? n + '-qism' : n; }
+    function safeUrl(u) { return /^(https?:)?\//.test(u) ? u : ''; }
+
+    function renderEpisodes(list, msg) {
+        epList.textContent = '';
+        if (!list || !list.length) {
+            var d = document.createElement('div');
+            d.className = 'cbm-empty';
+            d.textContent = msg || "Hozircha yangi qismlar topilmadi 🙈";
+            epList.appendChild(d);
+            return;
+        }
+        list.forEach(function (x) {
+            var a = document.createElement('a');
+            a.className = 'cbm-ep';
+            var href = safeUrl(x.url);
+            if (href) a.href = href;
+            var poster = safeUrl(x.poster);
+            if (poster) { var im = document.createElement('img'); im.alt = ''; im.loading = 'lazy'; im.src = poster; a.appendChild(im); }
+            var box = document.createElement('div'); box.className = 'cbm-ep-t';
+            var b = document.createElement('b'); b.textContent = cut(x.title, EP_TITLE_MAX); b.title = x.title;
+            box.appendChild(b);
+            if (x.ep) { var sp = document.createElement('span'); sp.textContent = epLabel(x.ep); box.appendChild(sp); }
+            a.appendChild(box);
+            epList.appendChild(a);
+        });
+    }
+
+    function loadEpisodes() {
+        // 1) sahifadagi json_script (context: latest_episodes)
+        if (!epCache) {
+            var node = document.getElementById('chibiEpisodesData');
+            if (node) { try { epCache = pickEpisodes(JSON.parse(node.textContent)); epTime = Date.now(); } catch (e) {} }
+        }
+        if (epCache && epCache.length && (!EP_API || Date.now() - epTime < 60000)) { renderEpisodes(epCache); return; }
+        if (!EP_API) { renderEpisodes(epCache); return; }
+        // 2) JSON endpoint (url name='chibi_latest')
+        if (epLoading) return;
+        if (!epCache) renderEpisodes(null, 'Yuklanmoqda… ⏳');
+        epLoading = true;
+        fetch(EP_API, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+            .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+            .then(function (j) {
+                epCache = pickEpisodes(Array.isArray(j) ? j : (j.episodes || j.results || []));
+                epTime = Date.now();
+                renderEpisodes(epCache);
+            })
+            .catch(function () { renderEpisodes(epCache, "Ma'lumotni yuklab bo'lmadi 😕"); })
+            .then(function () { epLoading = false; });
+    }
+
+    function placeMenu() {
+        var vw = document.documentElement.clientWidth, vh = window.innerHeight;
+        var w = menu.offsetWidth;
+        var cx = cur.x + L.W / 2;
+        var left = Math.round(Math.max(8, Math.min(cx - w / 2, vw - 8 - w)));
+        var headTop = cur.y + 10 * L.s;
+        var bottom = Math.max(8, Math.round(vh - headTop + 8));
+        var maxH = Math.max(170, vh - bottom - 8);
+        if (bottom + maxH > vh - 8) { maxH = Math.max(150, vh - 16); bottom = Math.max(8, vh - 8 - maxH); }
+        menu.style.left = left + 'px';
+        menu.style.bottom = bottom + 'px';
+        menu.style.maxHeight = maxH + 'px';
+        var ax = Math.max(22, Math.min(cx - left, w - 22));
+        menu.style.setProperty('--ax', Math.round(ax) + 'px');
+    }
+
+    function openMenu() {
+        if (menuOpen) return;
+        stopEverything();
+        menuOpen = true;
+        showTab('new');
+        loadEpisodes();
+        placeMenu();
+        menu.classList.add('open');
+        menu.setAttribute('aria-hidden', 'false');
+    }
+    function closeMenu(silent) {
+        if (!menuOpen) return;
+        menuOpen = false;
+        lastAct = Date.now();
+        menu.classList.remove('open');
+        menu.setAttribute('aria-hidden', 'true');
+        if (!silent) run(function (id) { return toIdle(id); });
+    }
+    function showTab(name) {
+        [].forEach.call(menu.querySelectorAll('.cbm-tab'), function (t) { t.classList.toggle('on', t.getAttribute('data-tab') === name); });
+        [].forEach.call(menu.querySelectorAll('.cbm-pane'), function (p) { p.hidden = p.getAttribute('data-pane') !== name; });
+        if (menuOpen) placeMenu();
+    }
+
+    document.getElementById('cbMenuClose').addEventListener('click', function () { closeMenu(); });
+    [].forEach.call(menu.querySelectorAll('.cbm-tab'), function (t) {
+        t.addEventListener('click', function () { showTab(t.getAttribute('data-tab')); });
+    });
+    document.addEventListener('pointerdown', function (e) {
+        if (!menuOpen) return;
+        if (menu.contains(e.target) || hit.contains(e.target) || e.target === hit) return;
+        closeMenu();
+    }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+
+    /* --- sozlamalar --- */
+    function syncPrefsUI() {
+        [].forEach.call(menu.querySelectorAll('.cbm-sw'), function (b) {
+            b.setAttribute('aria-checked', prefs[b.getAttribute('data-pref')] ? 'true' : 'false');
+        });
+        [].forEach.call(menu.querySelectorAll('#cbSize button'), function (b) {
+            b.classList.toggle('on', parseFloat(b.getAttribute('data-size')) === prefs.size);
+        });
+    }
+    [].forEach.call(menu.querySelectorAll('.cbm-sw'), function (b) {
+        b.addEventListener('click', function () {
+            var k = b.getAttribute('data-pref');
+            prefs[k] = !prefs[k]; savePrefs(); syncPrefsUI();
+        });
+    });
+    [].forEach.call(menu.querySelectorAll('#cbSize button'), function (b) {
+        b.addEventListener('click', function () {
+            prefs.size = parseFloat(b.getAttribute('data-size')); savePrefs(); syncPrefsUI();
+            layout(); idlePlace(); placeMenu();
+        });
+    });
+
+    function applyHidden() {
+        cb.style.display = hiddenNow ? 'none' : '';
+        pop.style.display = hiddenNow ? 'block' : 'none';
+    }
+
+    /* chibini yashirish: sahifa chetiga yurib ketadi, o'rniga mini tugma chiqadi */
+    document.getElementById('cbHide').addEventListener('click', function () {
+        closeMenu(true);
+        run(async function (id) {
+            layout();
+            if (cb.hasAttribute('data-sit')) { setSit(false); await tween(cur.x, L.yStand, 260); }
+            await walkTo(L.edge, L.yStand);
+            prefs.hidden = true; savePrefs();
+            hiddenNow = true; applyHidden();
+        });
+    });
+
+    /* mini tugma bosilsa: chibi sahifa chetidan yurib chiqadi */
+    function reveal() {
+        if (!hiddenNow) return;
+        cancelMoreHint();
+        hiddenNow = false;
+        prefs.hidden = false; savePrefs();
+        lsSet(K_SEEN, '1');
+        layout();
+        setSit(false); put(L.edge, L.yStand);
+        applyHidden();
+        lastAct = Date.now();
+        if (reduced) { idlePlace(); return; }
+        var needGreet = !(GREET_ONCE && ss(K_GREETED));
+        var kind = pageKind();
+        var needPage = (kind === 'catalog' || kind === 'profile') && !ss(K_PAGE + kind);
+        run(function (id) {
+            return scene(id, { greet: needGreet, back: !needGreet && !needPage, page: needPage ? kind : null });
+        });
+    }
+    pop.addEventListener('click', reveal);
+
+    document.getElementById('cbReplay').addEventListener('click', function () {
+        closeMenu(true);
+        ssDel(K_GREETED);
+        run(function (id) { return scene(id, { greet: true, page: null }); });
+    });
+
+    /* ============ SKROLL: boshi qimirlaydi + vaqti-vaqti bilan gapiradi ============ */
+    (function () {
+        var lastY = window.pageYOffset || 0, acc = 0, lastTalk = 0, idx = Math.floor(Math.random() * TXT_SCROLL.length), t = null;
+        document.addEventListener('scroll', function () {
+            if (hiddenNow || sleeping || reduced) return;
+            var y = window.pageYOffset || 0, d = Math.abs(y - lastY) || 30;
+            lastY = y;
+            if (!cb.hasAttribute('data-ignore')) {
+                cb.setAttribute('data-scroll', '');
+                clearTimeout(t);
+                t = setTimeout(function () { cb.removeAttribute('data-scroll'); }, 220);
+            }
+            if (!prefs.scrollTalk || busy || menuOpen) return;
+            acc += d;
+            if (acc > SCROLL_DIST && Date.now() - lastTalk > SCROLL_GAP) {
+                acc = 0; lastTalk = Date.now();
+                var text = TXT_SCROLL[idx++ % TXT_SCROLL.length];
+                run(function (id) { return say(text, 2200, id); });
+            }
+        }, { capture: true, passive: true });
+    })();
+
+    /* ============ SAHNALAR ============ */
+    async function wave(id, ms) {
+        cb.setAttribute('data-armup', ''); cb.setAttribute('data-wave', '');
+        await sleep(ms, id);
+        cb.removeAttribute('data-wave');
+        await sleep(120, id);
+        cb.removeAttribute('data-armup');
+    }
+
+    /* kirib kelish: mobil katalog/profilda tepadan tab bar ustiga tushadi; boshqa hollarda sahifa chetidan yurib chiqadi */
+    async function enter(id, drop) {
+        if (drop && L.mobile && L.barOk) {
+            setSit(false);
+            put(L.xIdle, L.yStand - Math.round(L.vh * 0.45));
+            try { cb.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350 }); } catch (e) {}
+            await sleep(400, id);
+            await tween(L.xIdle, L.yStand, 700, 'cubic-bezier(.55,0,1,.6)');
+            await hop(L.xIdle, L.yStand, 22 * L.s * 3, 360);
+        } else {
+            setSit(false);
+            put(L.edge, L.yStand);
+            await sleep(450, id);
+            await walkTo(L.xIdle, L.yStand);
+        }
+        if (L.sit) {
+            setSit(true);
+            await tween(L.xIdle, L.yStand + L.sitDrop, 380, 'cubic-bezier(.22,1,.36,1)');
+        }
+        await sleep(150, id);
+    }
+
+    async function scene(id, o) {
+        layout();
+        await enter(id, !!o.page);
+        if (o.greet) {
+            ssSet(K_GREETED);
+            wave(id, 3200).catch(noop);
+            await say(TXT_HELLO, 1600, id);
+        } else if (o.back) {
+            await say(TXT_BACK, 1400, id);
+        }
+        if (o.page) {
+            ssSet(K_PAGE + o.page);
+            if (o.greet) await sleep(300, id);
+            if (o.page === 'catalog') { wave(id, 2400).catch(noop); await say(TXT_CATALOG, 2600, id); }
+            else if (o.page === 'profile') { await say(TXT_PROFILE, 3000, id); }
+        }
+        await toIdle(id);
+    }
+
+    /* ============ YASHIRIN HOLAT: 10 soniya hech narsa qilinmasa "Bo'limlar" ochiladi (1 marta) ============ */
+    var moreTimer = null, moreCancel = noop;
+    function cancelMoreHint() { moreCancel(); }
+    function armMoreHint() {
+        if (ss(K_MORE)) return;
+        var evs = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'];
+        moreCancel = function () {
+            clearTimeout(moreTimer);
+            evs.forEach(function (ev) { document.removeEventListener(ev, moreCancel, true); });
+            moreCancel = noop;
+        };
+        var cancel = moreCancel;
+        evs.forEach(function (ev) { document.addEventListener(ev, cancel, { capture: true, passive: true }); });
+        moreTimer = setTimeout(function () {
+            cancel();
+            if (!hiddenNow) return;
+            var tab = document.getElementById('moreTab');
+            if (!tab) return;
+            var r = tab.getBoundingClientRect();
+            if (!r.width || !r.height) return;           // PC da tab bar yo'q — o'tkazib yuboriladi
+            ssSet(K_MORE);
+            if (tab.getAttribute('aria-expanded') !== 'true') tab.click();
+        }, MORE_HINT_AFTER);
+    }
+
+    /* ============ BOSHLASH ============ */
+    function start() {
+        layout();
+        syncPrefsUI();
+        hiddenNow = prefs.hidden || !ls(K_SEEN);       // birinchi tashrifda yashirin
+        applyHidden();
+        idlePlace();
+
+        if (hiddenNow) { armMoreHint(); return; }
+        if (reduced) return;
+
+        var needGreet = !(GREET_ONCE && ss(K_GREETED));
+        var kind = pageKind();
+        var needPage = (kind === 'catalog' || kind === 'profile') && !ss(K_PAGE + kind);
+        if (!needGreet && !needPage) return;
+
+        run(function (id) { return scene(id, { greet: needGreet, page: needPage ? kind : null }); });
+    }
+
+    var rt = null;
+    function relayout() {
+        clearTimeout(rt);
+        rt = setTimeout(function () {
+            if (hiddenNow) { layout(); return; }
+            if (busy) { layout(); return; }
+            layout();
+            if (menuOpen) { placeMenu(); return; }
+            if (sleeping) { setSit(true); put(L.xIdle, L.yStand + L.sitDrop); return; }
+            idlePlace();
+        }, 150);
+    }
+    window.addEventListener('resize', relayout);
+    window.addEventListener('orientationchange', relayout);
+    var barEl = document.getElementById('bottomTabBar');
+    if (barEl && window.MutationObserver) {
+        new MutationObserver(relayout).observe(barEl, { attributes: true, attributeFilter: ['class', 'style'] });
+    }
+
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start);
+})();
+</script>
