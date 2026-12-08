@@ -43,6 +43,8 @@ urlpatterns = [
     path('news/', news_feed, name='news_feed'),
     path('news/<int:pk>/', news_detail, name='news_detail'),
     path('news/<int:pk>/like/', toggle_like, name='toggle_like'),
+    path('api/chibi/latest/', chibi_latest, name='chibi_lates'),
+
 
     path('aloqa/', aloqa, name='aloqa'),
 
@@ -52,6 +54,7 @@ urlpatterns = [
     path('edit_message/<int:message_id>/', edit_message, name='edit_message'),
     path('delete_message/<int:message_id>/', delete_message, name='delete_message'),
     path('make-vip/<int:user_id>/', make_vip, name='make_vip'),
+    
 
     # Admin Panel
     path('control-panel/', admin_dashboard, name='admin_dashboard'),
