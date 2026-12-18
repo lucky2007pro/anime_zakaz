@@ -159,6 +159,10 @@ def register(request):
         email = request.POST.get('email', '').strip()
         password = request.POST.get('password', '')
 
+        if not username or not password:
+            messages.error(request, "Username va parolni kiriting")
+            return redirect('register')
+
         if CustomUser.objects.filter(username=username).exists():
             messages.error(request, "Bu username allaqachon ishlatilgan")
             return redirect('register')
@@ -171,8 +175,9 @@ def register(request):
         user.set_password(password)
         user.save()
 
+        auth_login(request, user)
         messages.success(request, "Akaunt yaratildi")
-        return redirect('')
+        return redirect('home')
 
     return render(request, 'register.html', context)
 
