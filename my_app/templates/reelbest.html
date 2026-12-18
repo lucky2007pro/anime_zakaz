@@ -14,11 +14,11 @@
       <div class="rb-video-wrap">
         <video
           class="rb-video"
-          src="{{ reel.get_video_src }}"
+          data-src="{{ reel.get_video_src }}"
           poster="{% if reel.thumbnail %}{{ reel.thumbnail.url }}{% endif %}"
           loop
           playsinline
-          preload="metadata"
+          preload="none"
         ></video>
 
         <!-- Pause / Play indikatori (video markazida) -->
@@ -71,6 +71,16 @@
           </a>
         </div>
         {% endif %}
+
+        <!-- Pastki video skrol (progress/seek bar) -->
+        <div class="rb-progress" role="slider" aria-label="Video vaqti" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="rb-progress-time">0:00 / 0:00</div>
+          <div class="rb-progress-track">
+            <div class="rb-progress-buffered"></div>
+            <div class="rb-progress-fill"></div>
+            <div class="rb-progress-thumb"></div>
+          </div>
+        </div>
       </div>
 
       <div class="rb-spacer"></div>
@@ -106,15 +116,16 @@
 
 <style>
   .rb-feed {
-    height: 100vh;
-    height: 100dvh;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     overflow-y: scroll;
     scroll-snap-type: y mandatory;
     background: #000;
   }
   .rb-slide {
-    height: 100vh;
-    height: 100dvh;
+    height: 100%;
     scroll-snap-align: start;
     display: flex;
     flex-direction: column;
@@ -139,8 +150,7 @@
   .rb-video {
     width: 100%;
     height: 100%;
-    max-height: 100vh;
-    max-height: 100dvh;
+    max-height: 100%;
     border-radius: 8px;
     background: #000;
     object-fit: contain;
@@ -183,8 +193,8 @@
   .rb-icons {
     position: absolute;
     right: 10px;
-    bottom: 170px;
-    bottom: calc(170px + env(safe-area-inset-bottom, 0px));
+    bottom: 164px;
+    bottom: calc(164px + env(safe-area-inset-bottom, 0px));
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -290,8 +300,8 @@
     position: absolute;
     left: 12px;
     right: 70px;
-    bottom: 100px;
-    bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+    bottom: 88px;
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
     color: #fff;
     z-index: 6;
     padding: 8px 8px 8px 0;
@@ -317,9 +327,9 @@
     position: absolute;
     left: 12px;
     right: 12px;
-    /* telefonning pastki tizim tugmalari (orqaga / bosh menyu) ostida qolmasligi uchun */
-    bottom: 44px;
-    bottom: calc(44px + env(safe-area-inset-bottom, 0px));
+    /* pastki progress bar va tizim tugmalari ustida ko'rinib turishi uchun */
+    bottom: 34px;
+    bottom: calc(34px + env(safe-area-inset-bottom, 0px));
     display: flex;
     align-items: center;
     gap: 10px;
@@ -363,6 +373,94 @@
   .rb-anime-btn-title {
     font-weight: 800;
     font-size: 13px;
+  }
+
+  /* ===== PASTKI VIDEO SKROL (PROGRESS / SEEK BAR) ===== */
+  .rb-progress {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+    height: 24px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    z-index: 9;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .rb-progress-track {
+    position: relative;
+    width: 100%;
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.26);
+    transition: height .15s ease;
+  }
+  .rb-progress:hover .rb-progress-track,
+  .rb-progress.dragging .rb-progress-track {
+    height: 6px;
+  }
+  .rb-progress-buffered {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0%;
+    border-radius: 999px;
+    background: rgba(255,255,255,.35);
+    pointer-events: none;
+  }
+  .rb-progress-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ff3b5c, #ff6b4a);
+    pointer-events: none;
+  }
+  .rb-progress-thumb {
+    position: absolute;
+    top: 50%;
+    left: 0%;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 6px rgba(0,0,0,.6);
+    transform: translate(-50%, -50%) scale(0);
+    transition: transform .15s ease;
+    pointer-events: none;
+  }
+  .rb-progress:hover .rb-progress-thumb,
+  .rb-progress.dragging .rb-progress-thumb {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .rb-progress-time {
+    position: absolute;
+    left: 50%;
+    bottom: 26px;
+    transform: translateX(-50%);
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(0,0,0,.72);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .15s ease;
+  }
+  .rb-progress.dragging .rb-progress-time {
+    opacity: 1;
+  }
+
+  /* Chibi tugmasi "Animeni ko'rish" ustiga chiqib ketmasligi uchun */
+  .cb-pop {
+    bottom: calc(98px + env(safe-area-inset-bottom, 0px)) !important;
   }
 
   .rb-empty { color: #fff; text-align: center; padding-top: 40vh; }
@@ -455,11 +553,11 @@
 
   @media (min-width: 900px) {
     .rb-stage { grid-template-columns: 1fr 2.2fr 1fr; }
-    .rb-icons { right: 24px; bottom: 170px; }
+    .rb-icons { right: 24px; bottom: 164px; }
     .rb-icon-circle { width: 52px; height: 52px; }
     .rb-icon-svg { width: 27px; height: 27px; }
-    .rb-caption { bottom: 70px; }
-    .rb-anime-bar { bottom: 24px; }
+    .rb-caption { bottom: 84px; }
+    .rb-anime-bar { bottom: 32px; }
   }
 </style>
 
@@ -480,19 +578,111 @@
     }).then(r => r.json());
   }
 
+  // ===== Sliding-window video preloader + autoplay + manzil satrida reel ID =====
+  const videos = Array.from(document.querySelectorAll('.rb-video'));
+  const viewedOnce = new Set();
+  let activeWindowToken = 0;
+  let preloadTimer = null;
+  let preloadCancelListener = null;
+
+  function attachVideo(video, preloadMode) {
+    if (!video) return;
+    const src = video.dataset.src;
+    if (!src) return;
+
+    if (video.dataset.attached !== '1') {
+      video.preload = preloadMode;
+      video.src = src;
+      video.dataset.attached = '1';
+      video.load();
+    } else if (preloadMode === 'auto' && video.preload !== 'auto') {
+      video.preload = 'auto';
+      if (video.readyState < 3) {
+        video.load();
+      }
+    }
+  }
+
+  function unloadVideo(video) {
+    if (!video || video.dataset.attached !== '1') return;
+    video.pause();
+    video.removeAttribute('src');
+    video.preload = 'none';
+    video.dataset.attached = '0';
+    video.load();
+  }
+
+  function syncPreloadWindow(activeIdx) {
+    if (activeIdx < 0 || activeIdx >= videos.length) return;
+
+    activeWindowToken += 1;
+    const token = activeWindowToken;
+
+    if (preloadTimer) {
+      clearTimeout(preloadTimer);
+      preloadTimer = null;
+    }
+    if (preloadCancelListener) {
+      preloadCancelListener();
+      preloadCancelListener = null;
+    }
+
+    const activeVideo = videos[activeIdx];
+    attachVideo(activeVideo, 'auto');
+
+    // Uzoqdagi videolarni xotiradan bo'shatish (activeIdx - 1 saqlanadi)
+    for (let i = 0; i < videos.length; i++) {
+      if (i < activeIdx - 2 || i > activeIdx + 3) {
+        unloadVideo(videos[i]);
+      }
+    }
+
+    let nextPreloaded = false;
+    const preloadNextTwo = () => {
+      if (nextPreloaded || token !== activeWindowToken) return;
+      nextPreloaded = true;
+      if (preloadTimer) {
+        clearTimeout(preloadTimer);
+        preloadTimer = null;
+      }
+      if (preloadCancelListener) {
+        preloadCancelListener();
+        preloadCancelListener = null;
+      }
+      attachVideo(videos[activeIdx + 1], 'auto');
+      attachVideo(videos[activeIdx + 2], 'auto');
+    };
+
+    if (activeVideo.readyState >= 2) {
+      preloadNextTwo();
+    } else {
+      const onReady = () => preloadNextTwo();
+      activeVideo.addEventListener('loadeddata', onReady, { once: true });
+      activeVideo.addEventListener('canplay', onReady, { once: true });
+      preloadCancelListener = () => {
+        activeVideo.removeEventListener('loadeddata', onReady);
+        activeVideo.removeEventListener('canplay', onReady);
+      };
+      preloadTimer = setTimeout(preloadNextTwo, 400);
+    }
+  }
+
   // ===== Agar /reels/<id>/ orqali ochilgan bo'lsa — o'sha reelga scroll qilamiz =====
+  let initialIdx = 0;
   {% if initial_reel_id %}
   (function () {
     const targetSlide = document.querySelector('.rb-slide[data-reel-id="{{ initial_reel_id }}"]');
     if (targetSlide) {
       targetSlide.scrollIntoView({ block: 'start' });
+      const idx = videos.indexOf(targetSlide.querySelector('.rb-video'));
+      if (idx >= 0) initialIdx = idx;
     }
   })();
   {% endif %}
 
-  // ===== Video autoplay + manzil satrida reel ID =====
-  const videos = document.querySelectorAll('.rb-video');
-  const viewedOnce = new Set();
+  if (videos.length > 0 && initialIdx >= 0) {
+    syncPreloadWindow(initialIdx);
+  }
 
   const observer = new IntersectionObserver((entries) => {
     entries.forEach(entry => {
@@ -501,6 +691,8 @@
       const reelId = slide.dataset.reelId;
 
       if (entry.isIntersecting && entry.intersectionRatio > 0.6) {
+        const idx = videos.indexOf(video);
+        syncPreloadWindow(idx);
         video.play().catch(() => {});
 
         // Ekrandagi reelning ID sini manzil satriga yozamiz
@@ -536,6 +728,7 @@
     v.addEventListener('click', () => {
       const wrap = v.closest('.rb-video-wrap');
       if (v.paused) {
+        attachVideo(v, 'auto');
         v.play().catch(() => {});
         flashState(wrap, 'play');
       } else {
@@ -543,6 +736,96 @@
         flashState(wrap, 'pause');
       }
     });
+  });
+
+  // ===== PASTKI VIDEO SKROL (PROGRESS / SEEK BAR) =====
+  function formatTime(sec) {
+    if (!isFinite(sec) || sec < 0) return '0:00';
+    const total = Math.floor(sec);
+    const m = Math.floor(total / 60);
+    const s = total % 60;
+    return `${m}:${s < 10 ? '0' : ''}${s}`;
+  }
+
+  document.querySelectorAll('.rb-video-wrap').forEach(wrap => {
+    const video = wrap.querySelector('.rb-video');
+    const bar = wrap.querySelector('.rb-progress');
+    if (!video || !bar) return;
+
+    const fill = bar.querySelector('.rb-progress-fill');
+    const bufferedBar = bar.querySelector('.rb-progress-buffered');
+    const thumb = bar.querySelector('.rb-progress-thumb');
+    const timeLabel = bar.querySelector('.rb-progress-time');
+    let isDragging = false;
+
+    function updateProgressUI(ratio, current, duration) {
+      const pct = Math.min(100, Math.max(0, ratio * 100));
+      fill.style.width = `${pct}%`;
+      thumb.style.left = `${pct}%`;
+      bar.setAttribute('aria-valuenow', String(Math.round(pct)));
+      timeLabel.textContent = `${formatTime(current)} / ${formatTime(duration)}`;
+    }
+
+    function updateBufferedUI() {
+      if (!isFinite(video.duration) || video.duration <= 0 || !video.buffered.length) return;
+      const end = video.buffered.end(video.buffered.length - 1);
+      const pct = Math.min(100, Math.max(0, (end / video.duration) * 100));
+      bufferedBar.style.width = `${pct}%`;
+    }
+
+    video.addEventListener('timeupdate', () => {
+      if (isDragging || !isFinite(video.duration) || video.duration <= 0) return;
+      updateProgressUI(video.currentTime / video.duration, video.currentTime, video.duration);
+    });
+
+    video.addEventListener('loadedmetadata', () => {
+      if (!isFinite(video.duration) || video.duration <= 0) return;
+      updateProgressUI(video.currentTime / video.duration, video.currentTime, video.duration);
+    });
+
+    video.addEventListener('progress', updateBufferedUI);
+    video.addEventListener('loadeddata', updateBufferedUI);
+
+    function seekFromClientX(clientX) {
+      const rect = bar.getBoundingClientRect();
+      if (!rect.width) return;
+      const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
+      const duration = isFinite(video.duration) && video.duration > 0 ? video.duration : 0;
+      const targetTime = ratio * duration;
+      updateProgressUI(ratio, targetTime, duration);
+      if (duration > 0) {
+        video.currentTime = targetTime;
+      }
+    }
+
+    bar.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      attachVideo(video, 'auto');
+      isDragging = true;
+      bar.classList.add('dragging');
+      if (bar.setPointerCapture) {
+        try { bar.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      seekFromClientX(e.clientX);
+    });
+
+    bar.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      e.stopPropagation();
+      seekFromClientX(e.clientX);
+    });
+
+    function endDrag(e) {
+      if (!isDragging) return;
+      e.stopPropagation();
+      isDragging = false;
+      bar.classList.remove('dragging');
+    }
+
+    bar.addEventListener('pointerup', endDrag);
+    bar.addEventListener('pointercancel', endDrag);
+    bar.addEventListener('click', (e) => e.stopPropagation());
   });
 
   // ===== LIKE =====
