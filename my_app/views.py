@@ -1605,16 +1605,6 @@ def settings_premium(request):
 
 
 @login_required(login_url='login')
-def settings_devices(request):
-    from .models import ActiveSession
-    sessions = ActiveSession.objects.filter(user=request.user).order_by('-created_at')
-    return render(request, 'boshqaruv/devices.html', {
-        'sessions':       sessions,
-        'active_section': 'devices',
-    })
-
-
-@login_required(login_url='login')
 def settings_privacy(request):
     return render(request, 'boshqaruv/privacy.html', {
         'active_section': 'privacy',

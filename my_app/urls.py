@@ -43,7 +43,7 @@ urlpatterns = [
     path('news/', news_feed, name='news_feed'),
     path('news/<int:pk>/', news_detail, name='news_detail'),
     path('news/<int:pk>/like/', toggle_like, name='toggle_like'),
-    path('api/chibi/latest/', chibi_latest, name='chibi_lates'),
+    path('api/chibi/latest/', chibi_latest, name='chibi_latest'),
 
 
     path('aloqa/', aloqa, name='aloqa'),
