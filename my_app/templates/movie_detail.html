@@ -682,6 +682,7 @@ const SVG = {
   collapse: 'M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z',
   lock:     'M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z',
   unlock:   'M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5-2.28 0-4.27 1.54-4.84 3.75l1.94.49C9.43 3.93 10.63 3 12 3c1.65 0 3 1.35 3 3v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2z',
+  catalog:  'M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-8 12.5v-9l6 4.5-6 4.5z',
 };
 
 function btn(id, title, svgKey){
@@ -719,6 +720,32 @@ function buildSpeedMenu(){
   return `<div class="bm-speed-menu" id="bm-speed-menu">${items}</div>`;
 }
 
+function buildEpToggle(){
+  if(!document.querySelector('.episode-btn')) return '';
+  return `<button type="button" class="bm-ep-toggle" id="bm-ep-toggle" title="Qismlar">${svgIcon(SVG.catalog)}</button>`;
+}
+
+function buildEpPanel(){
+  var btns = document.querySelectorAll('.episode-btn');
+  if(!btns.length) return '';
+  var items = '';
+  btns.forEach(function(b, i){
+    var active = b.getAttribute('aria-pressed') === 'true';
+    var has    = !!(b.dataset.videoSrc);
+    items += '<button type="button" class="bm-ep-item' + (active ? ' active' : '') + (has ? '' : ' disabled') + '" data-ep-index="' + i + '">'
+          +  '<span>' + (i + 1) + '-qism</span>'
+          +  (active ? '<span class="bm-ep-now">HOZIR</span>' : '')
+          +  '</button>';
+  });
+  return '<div class="bm-ep-panel" id="bm-ep-panel">'
+       +   '<div class="bm-ep-head">'
+       +     '<span class="bm-ep-title">' + svgIcon(SVG.catalog) + 'Qismlar</span>'
+       +     '<button type="button" class="bm-ep-close" id="bm-ep-close" aria-label="Yopish">&times;</button>'
+       +   '</div>'
+       +   '<div class="bm-ep-list" id="bm-ep-list">' + items + '</div>'
+       + '</div>';
+}
+
 function buildInner(title){
   return `
 <div class="bm-top-bar" id="bm-top-bar">
@@ -729,6 +756,9 @@ function buildInner(title){
 <button type="button" class="bm-lock-btn" id="bm-lock-btn" title="Qulflash">
   ${svgIcon(SVG.unlock)}
 </button>
+
+${buildEpToggle()}
+${buildEpPanel()}
 
 <button type="button" class="bm-skip-intro-btn" id="bm-skip-intro-btn">
   Introni o'tkazib yuborish →
@@ -839,40 +869,109 @@ function isIframeSrc(src){
   return src.includes('mediadelivery.net') || src.includes('iframe');
 }
 
-episodeBtns.forEach(function(b){
-  b.addEventListener('click', function(){
-    var src = b.dataset.videoSrc || '';
-    if(!src){ return; }
-
-    BM_CURRENT_INTRO = b.dataset.intro || '';
-    BM_CURRENT_EP_ID = b.dataset.episodeId || 'ep';
-
-    /* Yarim yuklash tugmasi shu qismning O'Z holatiga o'tadi:
-       bu qismda yoqilmagan bo'lsa — o'chiq turadi */
-    var halfT = document.getElementById('qa-half-toggle');
-    if(halfT) halfT.checked = bmHalfIsOn();
-
-    if(isIframeSrc(src)){
-      videoContainerEl.innerHTML = buildIframeHTML(src);
-      initBmPlayer();
-    } else {
-      videoContainerEl.innerHTML = buildBmHTML(src);
-      initBmPlayer();
-    }
-
-    episodeBtns.forEach(function(x){ x.setAttribute('aria-pressed','false'); });
-    b.setAttribute('aria-pressed','true');
-    setEpDesc(b);
-    setEpSize(b);
-    updateIntroToggleUi();
-    if(typeof window.refreshIntroSkipButton === 'function') window.refreshIntroSkipButton();
-
-    markEpisodeWatched(b.dataset.episodeId);
-
-    if(window.innerWidth <= 1024){
-      videoContainerEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+/* Qism panelidagi ro'yxatni (to'liq ekran katalogi) faol qismga moslash */
+function bmSyncEpPanel(){
+  document.querySelectorAll('.bm-ep-item').forEach(function(it){
+    var i   = parseInt(it.dataset.epIndex, 10);
+    var btn = episodeBtns[i];
+    var act = !!(btn && btn.getAttribute('aria-pressed') === 'true');
+    it.classList.toggle('active', act);
+    var now = it.querySelector('.bm-ep-now');
+    if(act && !now){
+      var s = document.createElement('span');
+      s.className = 'bm-ep-now'; s.textContent = 'HOZIR';
+      it.appendChild(s);
+    } else if(!act && now){
+      now.remove();
     }
   });
+}
+
+/* Qismni tanlash.
+   inPlace = true  -> pleyer (va to'liq ekran) saqlanadi, faqat video manbasi almashadi
+   inPlace = false -> pleyer qaytadan quriladi (oddiy rejim) */
+function selectEpisode(b, inPlace){
+  var src = b.dataset.videoSrc || '';
+  if(!src){ return; }
+
+  BM_CURRENT_INTRO = b.dataset.intro || '';
+  BM_CURRENT_EP_ID = b.dataset.episodeId || 'ep';
+
+  /* Yarim yuklash tugmasi shu qismning O'Z holatiga o'tadi */
+  var halfT = document.getElementById('qa-half-toggle');
+  if(halfT) halfT.checked = bmHalfIsOn();
+
+  /* faol qism belgisi AVVAL qo'yiladi (pleyer ichidagi katalog shundan quriladi) */
+  episodeBtns.forEach(function(x){ x.setAttribute('aria-pressed','false'); });
+  b.setAttribute('aria-pressed','true');
+
+  var curPlayer = document.getElementById('bm-player');
+  var curVideo  = document.getElementById('video-player');
+  var keepPlayer = !!(inPlace && curPlayer && curVideo && !isIframeSrc(src));
+
+  if(keepPlayer){
+    /* ---- to'liq ekrandan chiqmasdan qism almashtirish ---- */
+    try{ curVideo.pause(); }catch(e){}
+    try{ curVideo.removeAttribute('src'); }catch(e){}
+    while(curVideo.firstChild) curVideo.removeChild(curVideo.firstChild);
+    var srcEl = document.createElement('source');
+    srcEl.src  = src;
+    srcEl.type = 'video/mp4';
+    curVideo.appendChild(srcEl);
+
+    curPlayer.classList.remove('half-waiting', 'loading', 'locked', 'show-controls', 'ep-open');
+    curPlayer.classList.add('paused');
+
+    /* interfeysni boshlang'ich holatga qaytarish */
+    var lk = document.getElementById('bm-lock-btn');
+    if(lk) lk.innerHTML = svgIcon(SVG.unlock);
+    var sb = document.getElementById('bm-speed-btn');
+    if(sb) sb.textContent = '1x';
+    document.querySelectorAll('#bm-speed-menu .bm-speed-item[data-speed]').forEach(function(it){
+      it.classList.toggle('active', it.dataset.idx === '2');
+    });
+    var fl = document.getElementById('bm-fill');   if(fl) fl.style.width = '0%';
+    var th = document.getElementById('bm-thumb');  if(th) th.style.left  = '0%';
+    var bf = document.getElementById('bm-buf');    if(bf) bf.style.width = '0%';
+    var td = document.getElementById('bm-time-display'); if(td) td.textContent = '0:00 / 0:00';
+
+    curVideo.load();
+    initBmPlayer();
+    var pp = curVideo.play();
+    if(pp && pp.catch) pp.catch(function(){});
+  } else if(isIframeSrc(src)){
+    videoContainerEl.innerHTML = buildIframeHTML(src);
+    initBmPlayer();
+  } else {
+    videoContainerEl.innerHTML = buildBmHTML(src);
+    initBmPlayer();
+  }
+
+  setEpDesc(b);
+  setEpSize(b);
+  updateIntroToggleUi();
+  if(typeof window.refreshIntroSkipButton === 'function') window.refreshIntroSkipButton();
+
+  markEpisodeWatched(b.dataset.episodeId);
+  bmSyncEpPanel();
+
+  if(!keepPlayer && window.innerWidth <= 1024){
+    videoContainerEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+episodeBtns.forEach(function(b){
+  b.addEventListener('click', function(){ selectEpisode(b, false); });
+});
+
+/* To'liq ekran katalogidan qism tanlash (to'liq ekrandan chiqmaydi) */
+document.addEventListener('click', function(e){
+  var it = e.target && e.target.closest ? e.target.closest('.bm-ep-item') : null;
+  if(!it) return;
+  e.stopPropagation();
+  if(it.classList.contains('active') || it.classList.contains('disabled')) return;
+  var btn = episodeBtns[parseInt(it.dataset.epIndex, 10)];
+  if(btn) selectEpisode(btn, true);
 });
 if(episodeBtns.length){
     setEpDesc(episodeBtns[0]);
@@ -1236,7 +1335,7 @@ function initBmPlayer(){
       isLocked = !isLocked;
       player.classList.toggle('locked', isLocked);
       lockBtn.innerHTML = svgIcon(isLocked ? SVG.lock : SVG.unlock);
-      if(isLocked) player.classList.remove('show-controls');
+      if(isLocked){ player.classList.remove('show-controls'); player.classList.remove('ep-open'); }
     }, sig);
   }
 
@@ -2091,12 +2190,34 @@ function initBmPlayer(){
     if(fsBtn) fsBtn.innerHTML = svgIcon(inFs ? SVG.collapse : SVG.expand);
     /* 90+ tugmasi faqat to'liq ekranda ko'rinadi (CSS: .bm-player.is-fs) */
     player.classList.toggle('is-fs', inFs);
-    if(!inFs) unlockOrientation();
+    if(!inFs){
+      player.classList.remove('ep-open');
+      unlockOrientation();
+    }
   }
   document.addEventListener('fullscreenchange',       onFsChange, sig);
   document.addEventListener('webkitfullscreenchange', onFsChange, sig);
   document.addEventListener('mozfullscreenchange',    onFsChange, sig);
   document.addEventListener('MSFullscreenChange',     onFsChange, sig);
+  onFsChange();   /* qism almashganda to'liq ekran holatini qayta tiklash */
+
+  /* katalog tugmasi (lock ostida) va yopish tugmasi */
+  var epToggle = $id('bm-ep-toggle');
+  var epClose  = $id('bm-ep-close');
+  if(epToggle) epToggle.addEventListener('click', function(e){
+    e.stopPropagation();
+    e.preventDefault();
+    player.classList.toggle('ep-open');
+    if(player.classList.contains('ep-open')){
+      var act = player.querySelector('.bm-ep-item.active');
+      if(act && act.scrollIntoView) act.scrollIntoView({ block: 'nearest' });
+    }
+  }, sig);
+  if(epClose) epClose.addEventListener('click', function(e){
+    e.stopPropagation();
+    e.preventDefault();
+    player.classList.remove('ep-open');
+  }, sig);
 
   video.addEventListener('webkitbeginfullscreen', function(){
     if(fsBtn) fsBtn.innerHTML = svgIcon(SVG.collapse);
@@ -2131,6 +2252,8 @@ function initBmPlayer(){
          e.target.closest('#bm-exit-fs') ||
          e.target.closest('.bm-speed-wrap') ||
          e.target.closest('.bm-skip90-btn') ||
+         e.target.closest('.bm-ep-toggle') ||
+         e.target.closest('.bm-ep-panel') ||
          e.target.closest('#bm-lock-btn')) return;
       togglePlay();
       showControls(2500);
@@ -2175,6 +2298,8 @@ function initBmPlayer(){
         el.closest('.bm-skip90-btn') ||
         el.closest('.bm-skip-intro-btn') ||
         el.closest('.bm-speed-wrap') ||
+        el.closest('.bm-ep-toggle') ||
+        el.closest('.bm-ep-panel') ||
         el.closest('#bm-lock-btn')
       ));
     }
@@ -2385,6 +2510,33 @@ function initBmPlayer(){
 
 /* Init on page load */
 initBmPlayer();
+
+/* ---------------------------------------------------------------
+   PLEYERDA BELGILANISH (ko'k/oqish fon) MUTLAQO CHIQMASIN
+--------------------------------------------------------------- */
+(function(){
+  function inPlayer(node){
+    if(!node) return false;
+    var el = node.nodeType === 3 ? node.parentNode : node;
+    return !!(el && el.closest && el.closest('.bm-player, .video-container'));
+  }
+  document.addEventListener('selectstart', function(e){
+    if(inPlayer(e.target)) e.preventDefault();
+  });
+  document.addEventListener('dragstart', function(e){
+    if(inPlayer(e.target)) e.preventDefault();
+  });
+  document.addEventListener('contextmenu', function(e){
+    if(isTouch() && inPlayer(e.target)) e.preventDefault();
+  });
+  document.addEventListener('selectionchange', function(){
+    var sel = window.getSelection && window.getSelection();
+    if(!sel || sel.isCollapsed) return;
+    if(inPlayer(sel.anchorNode) || inPlayer(sel.focusNode)){
+      try{ sel.removeAllRanges(); }catch(e){}
+    }
+  });
+})();
 
 /* ---------------------------------------------------------------
    Iframe fullscreen button
