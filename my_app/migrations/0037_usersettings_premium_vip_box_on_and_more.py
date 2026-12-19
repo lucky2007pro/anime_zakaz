@@ -12,26 +12,6 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.AddField(
-            model_name='usersettings',
-            name='premium_vip_box_on',
-            field=models.BooleanField(default=False, help_text="Yoqilsa, chatda boshqalar sizning avataringizga bosganda oddiy profil o'rniga maxsus VIP box ochiladi"),
-        ),
-        migrations.AddField(
-            model_name='usersettings',
-            name='vip_box_show_recent_anime',
-            field=models.BooleanField(default=True, help_text="VIP box ichida oxirgi ko'rilgan animelarni ko'rsatish"),
-        ),
-        migrations.AddField(
-            model_name='usersettings',
-            name='vip_box_show_vip_expire',
-            field=models.BooleanField(default=True, help_text="VIP box ichida VIP obuna tugash sanasini ko'rsatish"),
-        ),
-        migrations.AddField(
-            model_name='usersettings',
-            name='vip_box_video',
-            field=models.ForeignKey(blank=True, help_text='VIP foydalanuvchi tanlagan maxsus VIP box videosi', null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='my_app.vipthankvideo'),
-        ),
         migrations.CreateModel(
             name='AdminProfile',
             fields=[
