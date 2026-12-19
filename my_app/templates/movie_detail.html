@@ -749,7 +749,9 @@ function buildInner(title){
 
 <!-- YANGI: bosib turganda chiqadigan "2x" belgisi -->
 <div class="bm-speed-hold" id="bm-speed-hold">
-  <span id="bm-speed-hold-text">2x</span>
+  <span class="bm-sh-arrows bm-sh-left"><i></i><i></i><i></i></span>
+  <span class="bm-sh-text" id="bm-speed-hold-text">2x</span>
+  <span class="bm-sh-arrows bm-sh-right"><i></i><i></i><i></i></span>
 </div>
 
 <div class="bm-big-play">
@@ -2208,9 +2210,12 @@ function initBmPlayer(){
       armMulti();
     }
 
-    function showHoldBadge(text){
-      if(holdBadgeText) holdBadgeText.textContent = text;
-      if(holdBadge) holdBadge.classList.add('active');
+    function showHoldBadge(dir){
+      if(holdBadgeText) holdBadgeText.textContent = '2x';
+      if(holdBadge){
+        holdBadge.classList.remove('dir-left', 'dir-right');
+        holdBadge.classList.add('dir-' + dir, 'active');
+      }
     }
     function hideHoldBadge(){
       if(holdBadge) holdBadge.classList.remove('active');
@@ -2221,10 +2226,10 @@ function initBmPlayer(){
         if(video.paused) return;               /* pauzada 2x ma'noga ega emas */
         holding = true; holdSide = side;
         video.playbackRate = 2;
-        showHoldBadge('2x ▶▶');
+        showHoldBadge('right');
       } else {
         holding = true; holdSide = side;
-        showHoldBadge('◀◀ 2x');
+        showHoldBadge('left');
         /* video orqaga ijro qila olmaydi — currentTime ni orqaga suramiz.
            O'ynab turganda video o'zi +1x ketadi, shuning uchun 0.3s qaytarsak
            har soniyada sof -2x bo'ladi. Pauzada 0.2s. */
