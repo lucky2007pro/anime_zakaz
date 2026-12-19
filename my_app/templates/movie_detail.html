@@ -747,6 +747,11 @@ function buildInner(title){
   </div>
 </div>
 
+<!-- YANGI: bosib turganda chiqadigan "2x" belgisi -->
+<div class="bm-speed-hold" id="bm-speed-hold">
+  <span id="bm-speed-hold-text">2x</span>
+</div>
+
 <div class="bm-big-play">
   <div class="bm-big-play-icon">${svgIcon(SVG.play)}</div>
 </div>
@@ -2137,92 +2142,200 @@ function initBmPlayer(){
     }, sig);
   }
 
-  if(isTouch()){
-    var lastTap    = 0;
-    var DTAP       = 300;
-    var leftSkip   = 10;
-    var rightSkip  = 10;
-    var resetTimer = null;
+  /* =================================================================
+     MOBIL SENSORLI BOSHQARUV (YANGILANGAN)
 
-    function resetSkip(){ leftSkip = 10; rightSkip = 10; }
-    function scheduleReset(){
-      clearTimeout(resetTimer);
-      resetTimer = setTimeout(resetSkip, 1800);
+     1) CHAP / O'NG tomonni 2 marta tez bosish  -> 10 soniya (birinchi)
+        Shundan keyin yana bosilsa (700ms ichida) har bir bosish +10 qo'shadi:
+        10 -> 20 -> 30 ... (jami yig'indi ko'rsatiladi, 30 bo'lib ketmaydi)
+     2) CHAP / O'NG tomonni BOSIB TURISH (keep touching):
+          o'ng  -> video 2x tezlikda oldinga
+          chap  -> video 2x tezlikda ORQAGA
+        Qo'yib yuborilganda oddiy tezlikka qaytadi.
+     3) LOCK holatida ham 1) va 2) to'liq ishlaydi.
+  ================================================================= */
+  if(isTouch()){
+    var DTAP      = 300;   /* ikki marta bosish oralig'i (ms) */
+    var MULTI_MS  = 700;   /* ketma-ket bosishlar oynasi (ms) */
+    var HOLD_MS   = 380;   /* bosib turish boshlanishi (ms) */
+    var SKIP_STEP = 10;    /* har bir bosishda soniya */
+
+    var lastTap = 0, lastSide = '';
+    var multiSide = '', multiTotal = 0, multiTimer = null;
+
+    var holdTimer = null, holding = false, holdSide = '';
+    var holdX = 0, holdY = 0;
+    var rewindTimer = null;
+    var holdBadge     = $id('bm-speed-hold');
+    var holdBadgeText = $id('bm-speed-hold-text');
+
+    function sideOf(xRel){
+      return xRel < 0.36 ? 'left' : (xRel > 0.64 ? 'right' : 'center');
     }
 
+    function isUiTarget(el){
+      return !!(el && el.closest && (
+        el.closest('.bm-progress-wrap') ||
+        el.closest('.bm-btn') ||
+        el.closest('.bm-back-link') ||
+        el.closest('#bm-exit-fs') ||
+        el.closest('.bm-skip90-btn') ||
+        el.closest('.bm-skip-intro-btn') ||
+        el.closest('.bm-speed-wrap') ||
+        el.closest('#bm-lock-btn')
+      ));
+    }
+
+    function resetMulti(){
+      multiSide = ''; multiTotal = 0;
+      clearTimeout(multiTimer);
+    }
+    function armMulti(){
+      clearTimeout(multiTimer);
+      multiTimer = setTimeout(resetMulti, MULTI_MS);
+    }
+
+    /* har bir chaqiruv +10 soniya; yorliqda JAMI yig'indi ko'rsatiladi */
+    function doSkip(side){
+      multiTotal += SKIP_STEP;
+      if(side === 'left'){
+        video.currentTime = Math.max(0, video.currentTime - SKIP_STEP);
+        showRipple(rippleL, '−' + multiTotal + ' son');
+      } else {
+        video.currentTime = Math.min(video.duration || Infinity, video.currentTime + SKIP_STEP);
+        showRipple(rippleR, '+' + multiTotal + ' son');
+      }
+      armMulti();
+    }
+
+    function showHoldBadge(text){
+      if(holdBadgeText) holdBadgeText.textContent = text;
+      if(holdBadge) holdBadge.classList.add('active');
+    }
+    function hideHoldBadge(){
+      if(holdBadge) holdBadge.classList.remove('active');
+    }
+
+    function startHold(side){
+      if(side === 'right'){
+        if(video.paused) return;               /* pauzada 2x ma'noga ega emas */
+        holding = true; holdSide = side;
+        video.playbackRate = 2;
+        showHoldBadge('2x ▶▶');
+      } else {
+        holding = true; holdSide = side;
+        showHoldBadge('◀◀ 2x');
+        /* video orqaga ijro qila olmaydi — currentTime ni orqaga suramiz.
+           O'ynab turganda video o'zi +1x ketadi, shuning uchun 0.3s qaytarsak
+           har soniyada sof -2x bo'ladi. Pauzada 0.2s. */
+        rewindTimer = setInterval(function(){
+          var step = video.paused ? 0.2 : 0.3;
+          video.currentTime = Math.max(0, video.currentTime - step);
+        }, 100);
+      }
+      resetMulti();
+      lastTap = 0;
+      if(!isLocked) showControls(3000);
+    }
+
+    function endHold(){
+      clearInterval(rewindTimer); rewindTimer = null;
+      if(holdSide === 'right'){
+        try{ video.playbackRate = SPEED_LIST[currentSpeedIdx].val; }catch(e){}
+      }
+      holding = false; holdSide = '';
+      hideHoldBadge();
+    }
+
+    /* uzoq bosishda brauzer menyusi chiqmasin */
+    player.addEventListener('contextmenu', function(e){ e.preventDefault(); }, sig);
+
+    player.addEventListener('touchstart', function(e){
+      if(e.touches.length !== 1){ clearTimeout(holdTimer); return; }
+      if(isUiTarget(e.target)) return;
+
+      var t    = e.touches[0];
+      var rect = player.getBoundingClientRect();
+      var side = sideOf((t.clientX - rect.left) / rect.width);
+      if(side === 'center') return;
+
+      holdX = t.clientX; holdY = t.clientY;
+      clearTimeout(holdTimer);
+      holdTimer = setTimeout(function(){ startHold(side); }, HOLD_MS);
+    }, { passive: true, signal: _bmAbort.signal });
+
+    player.addEventListener('touchmove', function(e){
+      if(holding || !holdTimer) return;
+      var t = e.touches[0];
+      if(Math.abs(t.clientX - holdX) > 12 || Math.abs(t.clientY - holdY) > 12){
+        clearTimeout(holdTimer); holdTimer = null;
+      }
+    }, { passive: true, signal: _bmAbort.signal });
+
+    player.addEventListener('touchcancel', function(){
+      clearTimeout(holdTimer); holdTimer = null;
+      if(holding) endHold();
+    }, { passive: true, signal: _bmAbort.signal });
+
     player.addEventListener('touchend', function(e){
-      if(e.target.closest('#bm-lock-btn')) return;
+      clearTimeout(holdTimer); holdTimer = null;
+
+      /* bosib turish tugadi — oddiy bosish sifatida hisoblanmaydi */
+      if(holding){ endHold(); lastTap = 0; return; }
+
+      if(isUiTarget(e.target)) return;
 
       var now  = Date.now();
       var t    = e.changedTouches[0];
       var rect = player.getBoundingClientRect();
-      var xRel = (t.clientX - rect.left) / rect.width;
-      var isDbl = (now - lastTap) < DTAP;
+      var side = sideOf((t.clientX - rect.left) / rect.width);
 
-      if(isLocked){
-        if(e.target.closest('.bm-progress-wrap') ||
-           e.target.closest('.bm-btn') ||
-           e.target.closest('.bm-back-link') ||
-           e.target.closest('#bm-exit-fs') ||
-           e.target.closest('.bm-skip90-btn') ||
-           e.target.closest('.bm-speed-wrap')) return;
+      /* --- ketma-ket bosish: har bir bosish +10 (jami 20, 30 ...) --- */
+      if(side !== 'center' && multiSide === side){
+        lastTap = 0;
+        doSkip(side);
+        showControls(3000);
+        return;
+      }
 
-        if(isDbl){
-          lastTap = 0;
-          scheduleReset();
-          if(xRel < 0.36){
-            video.currentTime = Math.max(0, video.currentTime - leftSkip);
-            showRipple(rippleL, '−' + leftSkip + ' son');
-            leftSkip += 10;
-          } else if(xRel > 0.64){
-            video.currentTime = Math.min(video.duration || Infinity, video.currentTime + rightSkip);
-            showRipple(rippleR, '+' + rightSkip + ' son');
-            rightSkip += 10;
-          } else {
-            togglePlay();
-          }
+      var isDbl = (now - lastTap) < DTAP && lastSide === side;
+
+      if(isDbl){
+        lastTap = 0;
+        if(side === 'center'){
+          togglePlay();
+          showControls(3000);
         } else {
-          if(xRel >= 0.36 && xRel <= 0.64) togglePlay();
-          lastTap = now;
+          multiSide = side; multiTotal = 0;   /* yig'indi noldan boshlanadi */
+          doSkip(side);                        /* birinchi: 10 soniya */
+          showControls(3000);
         }
         return;
       }
 
-      if(e.target.closest('.bm-progress-wrap') ||
-         e.target.closest('.bm-btn') ||
-         e.target.closest('.bm-back-link') ||
-         e.target.closest('#bm-exit-fs') ||
-         e.target.closest('.bm-skip90-btn') ||
-         e.target.closest('.bm-speed-wrap')) return;
-
-      if(isDbl){
-        lastTap = 0;
-        scheduleReset();
-        if(xRel < 0.36){
-          video.currentTime = Math.max(0, video.currentTime - leftSkip);
-          showRipple(rippleL, '−' + leftSkip + ' son');
-          showControls(3000);
-          leftSkip += 10;
-        } else if(xRel > 0.64){
-          video.currentTime = Math.min(video.duration || Infinity, video.currentTime + rightSkip);
-          showRipple(rippleR, '+' + rightSkip + ' son');
-          showControls(3000);
-          rightSkip += 10;
-        } else {
-          togglePlay();
-          showControls(3000);
-        }
+      /* --- bitta bosish --- */
+      if(isLocked){
+        /* lock holatida faqat markaz play/pause qiladi */
+        if(side === 'center') togglePlay();
       } else {
         var showing = player.classList.contains('show-controls');
         if(showing){
-          if(xRel >= 0.36 && xRel <= 0.64){ togglePlay(); }
+          if(side === 'center'){ togglePlay(); }
           else { hideControls(); }
         } else {
           showControls(3000);
         }
-        lastTap = now;
       }
+      lastTap  = now;
+      lastSide = side;
     }, { passive: true, signal: _bmAbort.signal });
+
+    /* pleyer yo'q qilinsa — vaqtinchalik holatlarni tozalash */
+    _bmAbort.signal.addEventListener('abort', function(){
+      clearTimeout(holdTimer);
+      clearTimeout(multiTimer);
+      clearInterval(rewindTimer);
+    });
   }
 
   video.addEventListener('pause', function(){ clearTimeout(hideTimer); if(!isLocked) player.classList.add('show-controls'); }, sig);
