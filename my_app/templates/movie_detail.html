@@ -747,13 +747,6 @@ function buildInner(title){
   </div>
 </div>
 
-<!-- YANGI: bosib turganda chiqadigan "2x" belgisi -->
-<div class="bm-speed-hold" id="bm-speed-hold">
-  <span class="bm-sh-arrows bm-sh-left"><i></i><i></i><i></i></span>
-  <span class="bm-sh-text" id="bm-speed-hold-text">2x</span>
-  <span class="bm-sh-arrows bm-sh-right"><i></i><i></i><i></i></span>
-</div>
-
 <div class="bm-big-play">
   <div class="bm-big-play-icon">${svgIcon(SVG.play)}</div>
 </div>
@@ -2168,8 +2161,6 @@ function initBmPlayer(){
     var holdTimer = null, holding = false, holdSide = '';
     var holdX = 0, holdY = 0;
     var rewindTimer = null;
-    var holdBadge     = $id('bm-speed-hold');
-    var holdBadgeText = $id('bm-speed-hold-text');
 
     function sideOf(xRel){
       return xRel < 0.36 ? 'left' : (xRel > 0.64 ? 'right' : 'center');
@@ -2210,26 +2201,15 @@ function initBmPlayer(){
       armMulti();
     }
 
-    function showHoldBadge(dir){
-      if(holdBadgeText) holdBadgeText.textContent = '2x';
-      if(holdBadge){
-        holdBadge.classList.remove('dir-left', 'dir-right');
-        holdBadge.classList.add('dir-' + dir, 'active');
-      }
-    }
-    function hideHoldBadge(){
-      if(holdBadge) holdBadge.classList.remove('active');
-    }
-
     function startHold(side){
       if(side === 'right'){
         if(video.paused) return;               /* pauzada 2x ma'noga ega emas */
         holding = true; holdSide = side;
         video.playbackRate = 2;
-        showHoldBadge('right');
+        showRipple(rippleR, '2x');
       } else {
         holding = true; holdSide = side;
-        showHoldBadge('left');
+        showRipple(rippleL, '2x');
         /* video orqaga ijro qila olmaydi — currentTime ni orqaga suramiz.
            O'ynab turganda video o'zi +1x ketadi, shuning uchun 0.3s qaytarsak
            har soniyada sof -2x bo'ladi. Pauzada 0.2s. */
@@ -2249,7 +2229,6 @@ function initBmPlayer(){
         try{ video.playbackRate = SPEED_LIST[currentSpeedIdx].val; }catch(e){}
       }
       holding = false; holdSide = '';
-      hideHoldBadge();
     }
 
     /* uzoq bosishda brauzer menyusi chiqmasin */
@@ -2334,6 +2313,17 @@ function initBmPlayer(){
       lastTap  = now;
       lastSide = side;
     }, { passive: true, signal: _bmAbort.signal });
+
+    /* XAVFSIZLIK: barmoq qaerda ko'tarilsa ham, ilova fonga o'tsa ham
+       bosib turish holati albatta tugatiladi (2x tezlik qotib qolmaydi) */
+    function forceEndHold(){
+      clearTimeout(holdTimer); holdTimer = null;
+      if(holding) endHold();
+    }
+    document.addEventListener('touchend',    forceEndHold, { passive: true, signal: _bmAbort.signal });
+    document.addEventListener('touchcancel', forceEndHold, { passive: true, signal: _bmAbort.signal });
+    window.addEventListener('blur', forceEndHold, sig);
+    document.addEventListener('visibilitychange', function(){ if(document.hidden) forceEndHold(); }, sig);
 
     /* pleyer yo'q qilinsa — vaqtinchalik holatlarni tozalash */
     _bmAbort.signal.addEventListener('abort', function(){
