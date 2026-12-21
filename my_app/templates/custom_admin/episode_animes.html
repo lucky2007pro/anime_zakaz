@@ -1,0 +1,110 @@
+{% extends 'custom_admin/base.html' %}
+
+{% block page_title %}{{ page_title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .glass-panel { padding: 30px; }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; flex-wrap: wrap; gap: 12px; }
+    .panel-header h2 { font-size: 1.5rem; font-weight: 800; color: white; text-transform: uppercase; letter-spacing: 1px; }
+    .header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .header-actions .btn { background: var(--accent); color: #000; border: none; padding: 10px 20px; border-radius: 4px; font-weight: 800; cursor: pointer; text-decoration: none; text-transform: uppercase; box-shadow: 0 0 10px var(--accent-glow); transition: 0.3s; }
+    .header-actions .btn:hover { background: white; box-shadow: 0 0 15px rgba(255,255,255,0.5); }
+    .header-actions form { display: flex; gap: 8px; }
+    .header-actions input[type=text] {
+        background:#0a0a0f; border:1px solid var(--border-line); border-radius:6px;
+        padding:9px 14px; color:#fff; font-size:0.9rem; width:200px;
+    }
+    .header-actions .btn-outline {
+        background:#1e1e24; color:#fff; border:1px solid #333; padding:9px 18px;
+        border-radius:4px; font-weight:700; cursor:pointer; text-transform:uppercase; font-size:0.82rem;
+    }
+    .header-actions .btn-outline:hover { background: var(--accent); color:#000; border-color: var(--accent); }
+    .stat-pill {
+        display: flex; align-items: center; gap: 8px;
+        background: rgba(0,243,255,0.08); border: 1px solid rgba(0,243,255,0.25);
+        color: var(--accent); padding: 9px 18px; border-radius: 999px;
+        font-weight: 800; font-size: 0.85rem; white-space: nowrap;
+    }
+
+    .anime-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px; }
+    .anime-card {
+        display: block; text-decoration: none; background: #0a0a0f;
+        border: 1px solid var(--border-line); border-radius: 10px; overflow: hidden;
+        transition: 0.3s; position: relative;
+    }
+    .anime-card:hover { border-color: var(--accent); box-shadow: 0 0 15px var(--accent-glow); transform: translateY(-3px); }
+    .anime-card .thumb { width: 100%; aspect-ratio: 3/4; object-fit: cover; display: block; background: var(--border-line); }
+    .anime-card .thumb-empty { width: 100%; aspect-ratio: 3/4; background: var(--border-line); display: flex; align-items: center; justify-content: center; }
+    .anime-card .thumb-empty i { font-size: 2.5rem; color: var(--text-dim); }
+    .anime-card .info { padding: 12px 14px; }
+    .anime-card .name { color: #fff; font-weight: 700; font-size: 0.95rem; line-height: 1.3; margin-bottom: 8px;
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
+    .badge-blue { background: rgba(0,243,255,0.12); color: var(--accent); }
+    .badge-red { background: rgba(248,113,113,0.15); color: #f87171; }
+
+    .empty-box { text-align:center; padding:50px; color:var(--text-dim); }
+
+    @media (max-width: 768px) {
+        .glass-panel { padding: 18px; }
+        .panel-header { flex-direction: column; align-items: flex-start; }
+        .panel-header h2 { font-size: 1.2rem; }
+        .anime-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="glass-panel">
+    <div class="panel-header">
+        <h2>{{ page_title }}</h2>
+        <div class="header-actions">
+            <div class="stat-pill"><i class='bx bx-play-circle'></i> Jami qismlar: <b>{{ total_episodes }}</b></div>
+            <form method="get">
+                <input type="text" name="q" value="{{ q }}" placeholder="Anime qidirish...">
+                <button type="submit" class="btn-outline">Qidirish</button>
+            </form>
+            <a href="{% url 'admin_episode_form' %}" class="btn">+ Qo'shish</a>
+        </div>
+    </div>
+
+    {% if messages %}
+        {% for m in messages %}
+            <div style="margin-bottom:12px; padding:10px 14px; border-radius:6px; font-size:0.88rem; font-weight:600;
+                        {% if m.tags == 'error' %}background:rgba(248,113,113,0.12); color:#f87171; border:1px solid rgba(248,113,113,0.3);
+                        {% elif m.tags == 'warning' %}background:rgba(251,191,36,0.12); color:#fbbf24; border:1px solid rgba(251,191,36,0.3);
+                        {% else %}background:rgba(52,211,153,0.12); color:#34d399; border:1px solid rgba(52,211,153,0.3);{% endif %}">
+                {{ m }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    {% if movies %}
+    <div class="anime-grid">
+        {% for movie in movies %}
+        <a href="{% url 'admin_episode_anime' movie.id %}" class="anime-card">
+            {% if movie.image %}
+                <img src="{{ movie.image.url }}" alt="{{ movie.title }}" class="thumb">
+            {% else %}
+                <div class="thumb-empty"><i class='bx bx-image'></i></div>
+            {% endif %}
+            <div class="info">
+                <div class="name">{{ movie.title }}</div>
+                {% if movie.ep_count %}
+                    <span class="badge badge-blue">{{ movie.ep_count }} ta qism</span>
+                {% else %}
+                    <span class="badge badge-red">Qism yo'q</span>
+                {% endif %}
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+    {% else %}
+        <div class="empty-box">
+            <i class='bx bx-inbox' style="font-size:2rem; display:block; margin-bottom:8px;"></i>
+            Hech narsa topilmadi
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
