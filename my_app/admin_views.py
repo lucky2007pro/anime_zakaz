@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.http import JsonResponse
 from django.urls import reverse
 from .models import *
-from django.db.models import F
+from django.db.models import F, Q, Max, Count
 from django.utils import timezone as tz_utils
 from django.db.models import F, Q, Max
 from .admin_access import SECTIONS, SECTION_KEYS
@@ -227,12 +227,47 @@ def admin_movie_delete(request, pk):
 
 @user_passes_test(is_admin, login_url='/')
 def admin_episodes(request):
-    episodes_qs = MovieEpisode.objects.select_related('movie').order_by('-created_at')
-    return render(request, 'custom_admin/list_base.html', {
+    """Animelar ro'yxati (kategoriyalar) — har birida nechta qism borligi bilan"""
+    q = request.GET.get('q', '').strip()
+
+    movies = Movie.objects.all().order_by('title')
+    if q:
+        movies = movies.filter(title__icontains=q)
+
+    counts = {
+        row['movie_id']: row['total']
+        for row in MovieEpisode.objects.values('movie_id').annotate(total=Count('id'))
+    }
+
+    movies = list(movies)
+    for m in movies:
+        m.ep_count = counts.get(m.id, 0)
+
+    return render(request, 'custom_admin/episode_animes.html', {
         'page_title': 'Qismlar (Epizodlar)',
-        'items': episodes_qs,
-        'type': 'episode'
+        'movies': movies,
+        'q': q,
+        'total_episodes': sum(counts.values()),
     })
+
+
+@user_passes_test(is_admin, login_url='/')
+def admin_episode_anime(request, movie_id):
+    """Bitta anime uchun yuklangan qismlar"""
+    movie = get_object_or_404(Movie, pk=movie_id)
+    episodes_qs = (
+        MovieEpisode.objects.filter(movie=movie)
+        .select_related('movie')
+        .order_by('episode_number', 'id')
+    )
+    return render(request, 'custom_admin/list_base.html', {
+        'page_title': f'{movie.title} — Qismlar ({episodes_qs.count()})',
+        'items': episodes_qs,
+        'type': 'episode',
+        'add_url': f"{reverse('admin_episode_form')}?movie={movie.id}",
+        'back_url': reverse('admin_episodes'),
+    })
+
 
 
 def _episode_map():
@@ -351,10 +386,10 @@ def admin_episode_form(request, pk=None):
 @user_passes_test(is_admin, login_url='/')
 def admin_episode_delete(request, pk):
     episode = get_object_or_404(MovieEpisode, pk=pk)
+    movie_id = episode.movie_id
     episode.delete()
     messages.success(request, "Qism o'chirildi!")
-    return redirect('admin_episodes')
-
+    return redirect('admin_episode_anime', movie_id=movie_id)
 
 @user_passes_test(is_admin, login_url='/')
 def admin_genre_form(request, pk=None):
