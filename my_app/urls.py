@@ -10,20 +10,22 @@ from .views import (
     register, login, home, movie_detail, check_username,
     profile, make_vip, search, anime_catalog,
     chat, chat_messages_api, edit_message, delete_message, ban_user,
-    logout_view, premium_page, toggle_favorite, favorites_page, watch_history_page, aloqa, news_feed, news_detail, toggle_like, next_story_view, prev_story_view, story_view, mark_story_seen,
-    reelbest_view_increment,reelbest_comments_api,reelbest_add_comment,reelbest_toggle_like,reelbest_page,
+    logout_view, premium_page, toggle_favorite, favorites_page, watch_history_page, aloqa, news_feed, news_detail,
+    toggle_like, next_story_view, prev_story_view, story_view, mark_story_seen,
+    reelbest_view_increment, reelbest_comments_api, reelbest_add_comment, reelbest_toggle_like, reelbest_page,
     settings_privacy, settings_devices, settings_premium, settings_telegram, settings_general, user_mini_profile_api,
     anime_category, notice, delete_comment, service_worker_view, offline_view, manifest_view,
     hisobim_page, statistika_page, imkon_page, imkon_toggle_bg, imkon_select_bg, imkon_toggle_telegram_download,
     imkon_vote_request_add, imkon_vote, imkon_anime_request_add, check_username,
     news_load_more, vip_buy_balance, debt_request_add, balance_topup_add, jackpot_redeem, imkon_toggle_beta_home,
-    save_push_subscription, send_test_push_api,imkon_set_music_volume,imkon_select_music,imkon_toggle_music,poll_vote,mark_episode_watched,imkon_toggle_vip_box_expire,imkon_toggle_vip_box_recent,imkon_toggle_vip_box,
+    save_push_subscription, send_test_push_api, imkon_set_music_volume, imkon_select_music, imkon_toggle_music,
+    poll_vote, mark_episode_watched, imkon_toggle_vip_box_expire, imkon_toggle_vip_box_recent, imkon_toggle_vip_box,
     imkon_select_vip_box_video
 )
+
 sitemaps = {
     'news': NewsSitemap,
 }
-
 
 urlpatterns = [
     path('', home, name='home'),
@@ -39,12 +41,12 @@ urlpatterns = [
     path('search/', search, name='search'),
     path('profile/', profile, name='profile'),
     path('profile/check-password/', profile_check_password, name='profile_check_password'),
-    path('profile/<str:username>/', public_profile, name='public_profile'),    path('premium/', premium_page, name='premium_page'),
+    path('profile/<str:username>/', public_profile, name='public_profile'),
+    path('premium/', premium_page, name='premium_page'),
     path('news/', news_feed, name='news_feed'),
     path('news/<int:pk>/', news_detail, name='news_detail'),
     path('news/<int:pk>/like/', toggle_like, name='toggle_like'),
     path('api/chibi/latest/', chibi_latest, name='chibi_latest'),
-
 
     path('aloqa/', aloqa, name='aloqa'),
 
@@ -54,7 +56,6 @@ urlpatterns = [
     path('edit_message/<int:message_id>/', edit_message, name='edit_message'),
     path('delete_message/<int:message_id>/', delete_message, name='delete_message'),
     path('make-vip/<int:user_id>/', make_vip, name='make_vip'),
-    
 
     # Admin Panel
     path('control-panel/', admin_dashboard, name='admin_dashboard'),
@@ -69,6 +70,7 @@ urlpatterns = [
     path('control-panel/genres/<int:pk>/edit/', admin_genre_form, name='admin_genre_form'),
     path('control-panel/genres/<int:pk>/delete/', admin_genre_delete, name='admin_genre_delete'),
     path('control-panel/episodes/', admin_episodes, name='admin_episodes'),
+    path('control-panel/episodes/anime/<int:movie_id>/', admin_episode_anime, name='admin_episode_anime'),
     path('control-panel/episodes/add/', admin_episode_form, name='admin_episode_form'),
     path('control-panel/episodes/<int:pk>/edit/', admin_episode_form, name='admin_episode_form'),
     path('control-panel/episodes/<int:pk>/delete/', admin_episode_delete, name='admin_episode_delete'),
@@ -116,8 +118,6 @@ urlpatterns = [
     path('settings/premium/', settings_premium, name='settings_premium'),
     path('settings/devices/', settings_devices, name='settings_devices'),
     path('settings/privacy/', settings_privacy, name='settings_privacy'),
-
-
 
     # urlpatterns ga qo'shing:
     path('control-panel/schedule/', admin_schedule, name='admin_schedule'),
@@ -207,7 +207,7 @@ urlpatterns = [
     path('control-panel/polls/', admin_polls, name='admin_polls'),
     path('control-panel/polls/add/', admin_poll_form, name='admin_poll_form'),
     path('control-panel/polls/<int:pk>/edit/', admin_poll_form, name='admin_poll_form'),
-    path('control-panel/polls/<int:pk>/delete/',admin_poll_delete, name='admin_poll_delete'),
+    path('control-panel/polls/<int:pk>/delete/', admin_poll_delete, name='admin_poll_delete'),
     path('reels/<int:reel_id>/', reelbest_page, name='reels_detail'),  # YANGI — masalan /reels/4/
 
     path('episode/<int:episode_id>/watched/', mark_episode_watched, name='mark_episode_watched'),
@@ -262,5 +262,4 @@ urlpatterns = [
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
-
 
