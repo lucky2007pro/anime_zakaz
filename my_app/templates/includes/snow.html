@@ -49,6 +49,12 @@
     .snow-on.snow-vip #snowToggle { border-color: #ffd45c; box-shadow: 0 0 14px rgba(255,200,60,0.5); }
     .snow-on.snow-vip .tier-badge.vip { animation: snowVipGlow 2.4s ease-in-out infinite; }
     @keyframes snowVipGlow { 50% { box-shadow: 0 0 12px 2px rgba(251,191,36,0.75); } }
+
+    /* Telefonda og'ir animatsiyalar o'chiriladi */
+    @media (max-width: 768px) {
+        .snow-aurora { animation: none; opacity: 0.7; }
+        .snow-on.snow-vip .tier-badge.vip { animation: none; }
+    }
 </style>
 
 <script>
@@ -59,9 +65,9 @@
     /* ===== SOZLAMALAR ===== */
     const mobile = window.innerWidth < 768;
     const TARGETS = '.slider-container, .btn-main, .day-pill, .beta-tab-btn, .bottom-tab-bar' + (mobile ? ', .navbar' : '');
-    const FLAKES = mobile ? 45 : 110;   // qor soni
+    const FLAKES = mobile ? 26 : 110;   // qor soni
     const STEP = 3;                     // uyum aniqligi (px)
-    const GROW = 0.5;                   // to'planish tezligi
+    const GROW = mobile ? 1 : 0.5;                   // to'planish tezligi
 
     /* Mavsum: 1-dekabrdan 15-yanvargacha */
     const d = new Date();
@@ -104,7 +110,9 @@
         }
 
         const ctx = fall.getContext('2d');
-        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const dpr = mobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+        const MAX_CHUNKS = mobile ? 70 : 250;
+        let docTop = 0, docLeft = 0, lastScroll = 0;   // o'lchovlar keshi
         let W, H;
         function resize() {
             W = window.innerWidth;
@@ -191,7 +199,13 @@
                 left = Math.max(0, b.left - r.left);
                 right = Math.min(r.width, b.right - r.left);
             }
+            cap.onscreen = r.bottom > -40 && r.top < H + 40;
             cap.visible = r.width > 0 && !el.classList.contains('tab-hidden') && right > left && (!slide || slide.classList.contains('active'));
+            const o = cap.fixed ? ZERO : origin;
+            const key = [cap.visible, r.left - o.left, r.top - o.top, r.width, r.height, left, right]
+                .map(v => Math.round(v)).join();
+            if (key === cap.key) return;
+            cap.key = key;
             cap.canvas.style.display = cap.visible ? 'block' : 'none';
             cap.ice.style.display = cap.visible && !el.matches('.navbar') ? 'block' : 'none';
             if (!cap.visible) return;
@@ -210,7 +224,6 @@
                 drawIce(cap);
             }
 
-            const o = cap.fixed ? ZERO : layer.getBoundingClientRect();
             cap.x = r.left - o.left;
             cap.y = r.top - o.top;
             cap.left = left;
@@ -266,7 +279,7 @@
             const o = cap.fixed ? ZERO : layer.getBoundingClientRect();
             for (let i = 0; i < cap.heights.length; i += 2) {
                 const h = cap.heights[i];
-                if (h < 1 || chunks.length > 250) continue;
+                if (h < 1 || chunks.length > MAX_CHUNKS) continue;
                 chunks.push({ x: o.left + cap.x + i * STEP, y: o.top + cap.y - h / 2,
                               vx: (Math.random() - 0.5) * 60, vy: -Math.random() * 60,
                               size: 3 + h * 0.6, life: 1.2 });
@@ -275,8 +288,11 @@
             drawCap(cap);
         }
 
-        let activeSlide = null;
+        let activeSlide = null, origin = ZERO;
         function update() {
+            origin = layer.getBoundingClientRect();
+            docTop = origin.top + window.scrollY;
+            docLeft = origin.left + window.scrollX;
             document.querySelectorAll(TARGETS).forEach(el => place(caps.get(el) || makeCap(el)));
             const now = document.querySelector('.slide.active');
             if (activeSlide && now !== activeSlide) spill(caps.get(document.querySelector('.slider-container')));
@@ -288,12 +304,13 @@
         try { on = localStorage.getItem('snow') !== 'off'; } catch (e) {}
 
         function frame(now) {
+            if (mobile && now - last < 30) { raf = requestAnimationFrame(frame); return; }
             const dt = Math.min((now - last) / 1000, 0.05);
             last = now;
             let dy = window.scrollY - lastY;
             if (Math.abs(dy) > 200) dy = 0;   // menyu ochilganda sakramasin
             lastY = window.scrollY;
-            const o = layer.getBoundingClientRect();
+            const oTop = docTop - window.scrollY, oLeft = docLeft - window.scrollX;
             /* shamol: ba'zan kuchayib, keyin tinadi */
             const t = now / 1000;
             const wind = Math.pow(Math.sin(t * 0.21), 5) * 60 + Math.sin(t * 0.7) * 6;
@@ -309,8 +326,8 @@
                 if (f.z > 0.2 && !dy) {
                     for (const cap of caps.values()) {
                         if (!cap.visible) continue;
-                        const q = cap.fixed ? ZERO : o;
-                        const top = cap.y + q.top, x = f.x - cap.x - q.left;
+                        const top = cap.y + (cap.fixed ? 0 : oTop);
+                        const x = f.x - cap.x - (cap.fixed ? 0 : oLeft);
                         if (before < top && f.y >= top && x > cap.left && x < cap.right) {
                             addSnow(cap, x, 1.2);
                             flakes[i] = newFlake(false);
@@ -341,16 +358,16 @@
         }
 
         setInterval(() => {
-            if (!on || document.hidden) return;
+            if (!on || document.hidden || performance.now() - lastScroll < 250) return;
             update();
             caps.forEach(cap => {
-                if (!cap.visible) return;
+                if (!cap.visible || !cap.onscreen) return;
                 for (let i = 0; i < Math.ceil(cap.w / 120); i++) {
                     addSnow(cap, Math.random() * cap.w, GROW * (0.5 + Math.random()));
                 }
                 if (cap.dirty) drawCap(cap);
             });
-        }, 250);
+        }, mobile ? 500 : 250);
 
         /* ===== YOQISH / O'CHIRISH ===== */
         function apply() {
@@ -383,7 +400,11 @@
         });
         document.addEventListener('scroll', e => { if (e.target !== document) queueUpdate(); },
                                   { capture: true, passive: true });
-        window.addEventListener('resize', () => { resize(); queueUpdate(); });
+        window.addEventListener('resize', () => {
+            if (window.innerWidth !== W || window.innerHeight > H) resize();
+            queueUpdate();
+        });
+        window.addEventListener('scroll', () => { lastScroll = performance.now(); }, { passive: true });
 
         /* ===== PC KURSOR EFFEKTI ===== */
         if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
@@ -403,7 +424,7 @@
                 k.stroke();
             }
             const drop = (x, y, spread) => {
-                if (chunks.length > 250) return;
+                if (chunks.length > MAX_CHUNKS) return;
                 chunks.push({ x, y, img: star, g: 90,
                               vx: (Math.random() - 0.5) * spread,
                               vy: (Math.random() - 0.5) * spread,
