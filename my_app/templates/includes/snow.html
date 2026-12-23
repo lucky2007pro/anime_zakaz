@@ -1,0 +1,236 @@
+<style>
+    #snowFall { position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9999; }
+    #snowCaps { position: absolute; top: 0; left: 0; width: 0; height: 0; }
+    #snowCaps canvas { position: absolute; pointer-events: none; z-index: 50; }
+</style>
+
+<script>
+(function () {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    /* ===== SOZLAMALAR ===== */
+    const mobile = window.innerWidth < 768;
+    const TARGETS = '.slider-container, .btn-main, .day-pill, .beta-tab-btn';
+    const FLAKES = mobile ? 45 : 110;    // uchayotgan qorlar soni
+    const STEP = 3;                      // qor uyumi aniqligi (px)
+    const GROW = 0.5;                    // to'planish tezligi
+
+    function start() {
+        const fall = document.createElement('canvas');
+        fall.id = 'snowFall';
+        const layer = document.createElement('div');
+        layer.id = 'snowCaps';
+        document.body.append(fall, layer);
+
+        const ctx = fall.getContext('2d');
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        let W, H;
+
+        function resize() {
+            W = window.innerWidth;
+            H = window.innerHeight;
+            fall.width = W * dpr;
+            fall.height = H * dpr;
+            fall.style.width = W + 'px';
+            fall.style.height = H + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        resize();
+
+        /* Bitta tayyor qor rasmi: har kadrda qayta chizilmaydi */
+        const sprite = document.createElement('canvas');
+        sprite.width = sprite.height = 16;
+        const s = sprite.getContext('2d');
+        const g = s.createRadialGradient(8, 8, 0, 8, 8, 8);
+        g.addColorStop(0, 'rgba(255,255,255,1)');
+        g.addColorStop(0.5, 'rgba(255,255,255,0.85)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        s.fillStyle = g;
+        s.fillRect(0, 0, 16, 16);
+
+        function newFlake(anyY) {
+            const z = Math.random();
+            return {
+                x: Math.random() * W,
+                y: anyY ? Math.random() * H : -10,
+                z: z,
+                size: 2.5 + z * 5,
+                speed: 25 + z * 55,
+                phase: Math.random() * 6.28
+            };
+        }
+        const flakes = Array.from({ length: FLAKES }, () => newFlake(true));
+
+        /* ===== TO'PLANGAN QOR ===== */
+        const caps = new Map();
+
+        function makeCap(el) {
+            const canvas = document.createElement('canvas');
+            layer.appendChild(canvas);
+            const cap = { el, canvas, c: canvas.getContext('2d'), w: 0, visible: false };
+            caps.set(el, cap);
+            return cap;
+        }
+
+        function place(cap) {
+            const el = cap.el;
+            const r = el.getBoundingClientRect();
+            const slide = el.closest('.slide');
+            let left = 0, right = r.width;
+
+            /* gorizontal scroll ichidagi tugmalar */
+            const box = el.closest('.day-pills-row, .beta-tab-buttons');
+            if (box) {
+                const b = box.getBoundingClientRect();
+                left = Math.max(0, b.left - r.left);
+                right = Math.min(r.width, b.right - r.left);
+            }
+
+            cap.visible = r.width > 0 && right > left && (!slide || slide.classList.contains('active'));
+            cap.canvas.style.display = cap.visible ? 'block' : 'none';
+            if (!cap.visible) return;
+
+            const w = Math.round(r.width);
+            if (w !== cap.w) {
+                const big = el.classList.contains('slider-container');
+                cap.w = w;
+                cap.max = big ? 16 : 7;
+                cap.radius = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, r.height / 2, w / 2);
+                cap.heights = new Float32Array(Math.ceil(w / STEP) + 1);
+                cap.depth = cap.max + Math.ceil(cap.radius) + 3;
+                cap.canvas.width = w * dpr;
+                cap.canvas.height = cap.depth * dpr;
+                cap.canvas.style.width = w + 'px';
+                cap.canvas.style.height = cap.depth + 'px';
+                cap.dirty = true;
+            }
+
+            const o = layer.getBoundingClientRect();
+            cap.x = r.left - o.left;
+            cap.y = r.top - o.top;
+            cap.canvas.style.left = cap.x + 'px';
+            cap.canvas.style.top = (cap.y - cap.max) + 'px';
+            cap.canvas.style.clipPath = 'inset(0 ' + (r.width - right) + 'px 0 ' + left + 'px)';
+            cap.left = left;
+            cap.right = right;
+        }
+
+        /* yumaloq burchak bo'ylab sirt balandligi */
+        function edge(cap, x) {
+            const R = cap.radius;
+            const d = Math.min(x, cap.w - x);
+            if (d >= R) return 0;
+            return R - Math.sqrt(Math.max(0, R * R - (R - d) * (R - d)));
+        }
+
+        function addSnow(cap, x, amount) {
+            const i = Math.round(x / STEP);
+            for (let k = -3; k <= 3; k++) {
+                const j = i + k;
+                if (j < 0 || j >= cap.heights.length) continue;
+                const d = Math.min(j * STEP, cap.w - j * STEP);
+                const limit = cap.max * Math.max(0, Math.min(1, d / (cap.radius * 0.7 + 4)));
+                cap.heights[j] = Math.min(limit, cap.heights[j] + amount * (1 - Math.abs(k) / 4));
+            }
+            cap.dirty = true;
+        }
+
+        function drawCap(cap) {
+            const c = cap.c, h = cap.heights;
+            c.setTransform(dpr, 0, 0, dpr, 0, 0);
+            c.clearRect(0, 0, cap.w, cap.depth);
+            c.fillStyle = '#f4f8ff';
+            c.beginPath();
+            const px = i => Math.min(i * STEP, cap.w);
+            c.moveTo(0, cap.max + edge(cap, 0));
+            for (let i = 0; i < h.length; i++) {
+                c.lineTo(px(i), cap.max + edge(cap, px(i)) - h[i]);
+            }
+            for (let i = h.length - 1; i >= 0; i--) {
+                c.lineTo(px(i), cap.max + edge(cap, px(i)) + Math.min(2.5, h[i]));
+            }
+            c.fill();
+            cap.dirty = false;
+        }
+
+        function update() {
+            document.querySelectorAll(TARGETS).forEach(el => place(caps.get(el) || makeCap(el)));
+        }
+
+        /* Sekin to'planish va joylashuvni tekshirish */
+        setInterval(() => {
+            if (document.hidden) return;
+            update();
+            caps.forEach(cap => {
+                if (!cap.visible) return;
+                const n = Math.ceil(cap.w / 120);
+                for (let i = 0; i < n; i++) addSnow(cap, Math.random() * cap.w, GROW * (0.5 + Math.random()));
+                if (cap.dirty) drawCap(cap);
+            });
+        }, 250);
+
+        /* ===== SCROLL VA O'LCHAM ===== */
+        let lastY = window.scrollY, queued = false;
+        function queueUpdate() {
+            if (queued) return;
+            queued = true;
+            requestAnimationFrame(() => { queued = false; update(); });
+        }
+        /* faqat ichki (gorizontal) scroll va tab bosilganda qayta joylaymiz;
+           sahifa scrollida uyumlar o'zi birga suriladi */
+        document.addEventListener('scroll', e => { if (e.target !== document) queueUpdate(); },
+                                  { capture: true, passive: true });
+        document.addEventListener('click', queueUpdate);
+        window.addEventListener('resize', () => { resize(); queueUpdate(); });
+
+        /* ===== QOR YOG'ISHI ===== */
+        let last = performance.now();
+        function frame(now) {
+            const dt = Math.min((now - last) / 1000, 0.05);
+            last = now;
+
+            const sy = window.scrollY;
+            const dy = sy - lastY;
+            lastY = sy;
+            const originTop = dy || caps.size ? layer.getBoundingClientRect().top : 0;
+
+            ctx.clearRect(0, 0, W, H);
+            for (let i = 0; i < flakes.length; i++) {
+                const f = flakes[i];
+                const before = f.y;
+                f.phase += dt;
+                f.y += f.speed * dt - dy * (0.2 + f.z * 0.4);   // scroll paytida harakat
+                f.x += Math.sin(f.phase) * 18 * dt;
+
+                if (f.z > 0.45 && !dy) {
+                    for (const cap of caps.values()) {
+                        if (!cap.visible) continue;
+                        const top = cap.y + originTop;
+                        const x = f.x - cap.x;
+                        if (before < top && f.y >= top && x > cap.left && x < cap.right) {
+                            addSnow(cap, x, 1.2);
+                            flakes[i] = newFlake(false);
+                            break;
+                        }
+                    }
+                }
+
+                if (f.y > H + 10) { f.y = -10; f.x = Math.random() * W; }
+                else if (f.y < -20) { f.y = H; }
+                if (f.x > W + 10) f.x = -10;
+                else if (f.x < -10) f.x = W + 10;
+
+                ctx.globalAlpha = 0.4 + f.z * 0.55;
+                ctx.drawImage(sprite, f.x, f.y, f.size, f.size);
+            }
+            requestAnimationFrame(frame);
+        }
+
+        update();
+        requestAnimationFrame(frame);
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
+})();
+</script>
