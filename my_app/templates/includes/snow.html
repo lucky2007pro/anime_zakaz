@@ -405,15 +405,69 @@
             raf = requestAnimationFrame(frame);
         }
 
+        /* ===== QORBOBO CHANGIDA TOZALAYDI ===== */
+        const CLEAN_AT = 0.5;       // menyu qori shuncha to'lsa keladi (0.3 = tezroq)
+        const SANTA =
+            '<svg viewBox="0 0 48 44" width="48" height="44" aria-hidden="true">' +
+            '<path d="M2 41H40Q46 41 47 36" fill="none" stroke="#c98a3d" stroke-width="3" stroke-linecap="round"/>' +
+            '<path d="M17 30L14 40M26 30L30 40" stroke="#222" stroke-width="5" stroke-linecap="round"/>' +
+            '<circle cx="11" cy="21" r="7" fill="#8a5a2b"/>' +
+            '<ellipse cx="22" cy="24" rx="10" ry="10" fill="#d9213a"/>' +
+            '<path d="M13 27H31" stroke="#222" stroke-width="3"/>' +
+            '<circle cx="27" cy="13" r="6" fill="#f3c29b"/>' +
+            '<path d="M22 14Q23 25 31 22Q34 19 33 15Q28 18 22 14Z" fill="#fff"/>' +
+            '<path d="M20 10Q24 -1 35 8L31 8L33 10Z" fill="#d9213a"/>' +
+            '<path d="M20 10H33" stroke="#fff" stroke-width="3" stroke-linecap="round"/>' +
+            '<circle cx="35" cy="8" r="2.5" fill="#fff"/>' +
+            '<path d="M29 23L37 26M37 20L42 40" fill="none" stroke="#d9213a" stroke-width="3" stroke-linecap="round"/></svg>';
+
+        function santaClean(cap) {
+            cap.cleaning = true;
+            const santa = document.createElement('div');
+            santa.className = 'snow-cap';
+            santa.style.cssText = 'position:absolute;left:0;pointer-events:none;z-index:6;top:' + (-42 - cap.el.clientTop) + 'px;';
+            santa.innerHTML = SANTA;
+            cap.el.appendChild(santa);
+
+            const began = performance.now();
+            let done = 0, tick = 0;
+            (function ride(now) {
+                const k = Math.max(0, Math.min(1, (now - began) / 2800));
+                const x = -50 + k * (cap.w + 70);
+                santa.style.transform = 'translate(' + x + 'px,' + Math.sin(k * 30) * 1.5 + 'px)';
+
+                const front = Math.min(cap.heights.length, Math.floor((x + 40) / STEP));
+                if (front > done) {
+                    cap.heights.fill(0, done, front);
+                    done = front;
+                    drawCap(cap);
+                }
+                if (on && ++tick % 3 === 0 && x + 44 < cap.w && chunks.length < MAX_CHUNKS) {
+                    const r = cap.el.getBoundingClientRect();
+                    chunks.push({ x: r.left + x + 44, y: r.top - 4, size: 3 + Math.random() * 5,
+                                  vx: 40 + Math.random() * 90, vy: -60 - Math.random() * 100, life: 0.8 });
+                }
+                if (k < 1 && on) requestAnimationFrame(ride);
+                else {
+                    santa.remove();
+                    cap.cleaning = false;
+                }
+            })(began);
+        }
+
         setInterval(() => {
             if (!on || document.hidden || performance.now() - lastScroll < 250) return;
             update();
             caps.forEach(cap => {
-                if (!cap.visible || !cap.onscreen) return;
+                if (!cap.visible || !cap.onscreen || cap.cleaning) return;
                 for (let i = 0; i < Math.ceil(cap.w / 120); i++) {
                     addSnow(cap, Math.random() * cap.w, GROW * (0.5 + Math.random()));
                 }
                 if (cap.dirty) drawCap(cap);
+                if (cap.el.matches('.bottom-tab-bar') &&
+                    cap.heights.reduce((a, h) => a + h, 0) / (cap.heights.length * cap.max) > CLEAN_AT) {
+                    santaClean(cap);
+                }
             });
         }, mobile ? 500 : 250);
 
