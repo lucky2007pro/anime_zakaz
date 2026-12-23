@@ -52,11 +52,6 @@
     /* ===== NAVBAR BEZAKLARI ===== */
     .snow-deco { display: none; position: absolute; pointer-events: none; }
     .snow-on .snow-deco { display: block; }
-    .snow-ice {
-        top: 100%; left: 24px; right: 24px; height: 8px; background: rgba(200,232,255,0.8);
-        -webkit-mask: conic-gradient(from -30deg at bottom, #0000, #000 1deg 59deg, #0000 60deg) 0 0 / 13px 100%;
-        mask: conic-gradient(from -30deg at bottom, #0000, #000 1deg 59deg, #0000 60deg) 0 0 / 13px 100%;
-    }
     .navbar .nav-brand { position: relative; }
     .snow-hat { left: -8px; top: -10px; width: 28px; height: 24px; transform: rotate(-18deg); }
     .snow-on .nav-notice-icon:has(.notice-badge) > i { animation: snowRing 4s ease-in-out infinite; transform-origin: top center; }
@@ -78,7 +73,6 @@
     }
     @keyframes snowAurora { from { opacity: 0.45; } to { opacity: 1; } }
     .snow-on.snow-vip .snow-aurora { display: block; }
-    .snow-on.snow-vip .snow-ice { background: rgba(255,215,110,0.9); }
     .snow-on.snow-vip .navbar { border-color: rgba(255,205,80,0.55); }
     .snow-on.snow-vip .slider-container {
         box-shadow: 0 0 0 2px rgba(255,210,90,0.65), 0 0 42px rgba(255,185,40,0.3);
@@ -133,8 +127,6 @@
         /* navbar: muz, girlyanda, qalpoq */
         const nav = document.querySelector('.navbar');
         if (nav) {
-            nav.insertAdjacentHTML('beforeend',
-                '<div class="snow-deco snow-ice"></div>');
             const brand = nav.querySelector('.nav-brand');
             if (brand) brand.insertAdjacentHTML('beforeend', vip ?
                 '<svg class="snow-deco snow-hat" viewBox="0 0 28 24" aria-hidden="true">' +
