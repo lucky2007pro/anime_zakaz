@@ -2,30 +2,44 @@
     #snowFall { position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9999; }
     #snowCaps { position: absolute; top: 0; left: 0; width: 0; height: 0; }
     #snowCaps canvas { position: absolute; pointer-events: none; z-index: 50; }
+    #snowToggle {
+        position: fixed; left: 14px; bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+        width: 40px; height: 40px; border-radius: 50%; cursor: pointer; z-index: 10000;
+        border: 1px solid rgba(255,255,255,0.25); background: rgba(15,15,19,0.8);
+        color: #fff; font-size: 20px; line-height: 1;
+    }
+    #snowToggle[aria-pressed="false"] { opacity: 0.4; }
 </style>
 
 <script>
 (function () {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
     /* ===== SOZLAMALAR ===== */
     const mobile = window.innerWidth < 768;
     const TARGETS = '.slider-container, .btn-main, .day-pill, .beta-tab-btn';
-    const FLAKES = mobile ? 45 : 110;    // uchayotgan qorlar soni
-    const STEP = 3;                      // qor uyumi aniqligi (px)
-    const GROW = 0.5;                    // to'planish tezligi
+    const FLAKES = mobile ? 45 : 110;   // qor soni
+    const STEP = 3;                     // uyum aniqligi (px)
+    const GROW = 0.5;                   // to'planish tezligi
+
+    /* Mavsum: 1-dekabrdan 15-yanvargacha */
+    const d = new Date();
+    if (!(d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 15))) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     function start() {
         const fall = document.createElement('canvas');
         fall.id = 'snowFall';
         const layer = document.createElement('div');
         layer.id = 'snowCaps';
-        document.body.append(fall, layer);
+        const btn = document.createElement('button');
+        btn.id = 'snowToggle';
+        btn.type = 'button';
+        btn.textContent = '❄';
+        btn.setAttribute('aria-label', 'Qorni yoqish yoki o‘chirish');
+        document.body.append(fall, layer, btn);
 
         const ctx = fall.getContext('2d');
         const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
         let W, H;
-
         function resize() {
             W = window.innerWidth;
             H = window.innerHeight;
@@ -37,7 +51,6 @@
         }
         resize();
 
-        /* Bitta tayyor qor rasmi: har kadrda qayta chizilmaydi */
         const sprite = document.createElement('canvas');
         sprite.width = sprite.height = 16;
         const s = sprite.getContext('2d');
@@ -48,28 +61,44 @@
         s.fillStyle = g;
         s.fillRect(0, 0, 16, 16);
 
+        /* z: 0 = uzoq (mayda, sekin, xira), 1 = yaqin (katta, tez) */
         function newFlake(anyY) {
-            const z = Math.random();
-            return {
-                x: Math.random() * W,
-                y: anyY ? Math.random() * H : -10,
-                z: z,
-                size: 2.5 + z * 5,
-                speed: 25 + z * 55,
-                phase: Math.random() * 6.28
-            };
+            const z = Math.pow(Math.random(), 1.8);
+            return { x: Math.random() * W, y: anyY ? Math.random() * H : -10, z,
+                     size: 1.8 + z * 8, speed: 18 + z * 80, phase: Math.random() * 6.28 };
         }
         const flakes = Array.from({ length: FLAKES }, () => newFlake(true));
+        let chunks = [];            // to'kilayotgan qor parchalari
 
-        /* ===== TO'PLANGAN QOR ===== */
         const caps = new Map();
-
         function makeCap(el) {
             const canvas = document.createElement('canvas');
-            layer.appendChild(canvas);
-            const cap = { el, canvas, c: canvas.getContext('2d'), w: 0, visible: false };
+            const ice = document.createElement('canvas');
+            layer.append(canvas, ice);
+            const cap = { el, canvas, ice, c: canvas.getContext('2d'), w: 0, visible: false };
             caps.set(el, cap);
             return cap;
+        }
+
+        /* ===== SUMALAKLAR (bir marta chiziladi) ===== */
+        function drawIce(cap) {
+            const big = cap.el.classList.contains('slider-container');
+            const len = big ? 16 : 8;
+            cap.ice.width = cap.w * dpr;
+            cap.ice.height = len * dpr;
+            cap.ice.style.width = cap.w + 'px';
+            cap.ice.style.height = len + 'px';
+            const c = cap.ice.getContext('2d');
+            c.setTransform(dpr, 0, 0, dpr, 0, 0);
+            c.fillStyle = 'rgba(200,232,255,0.85)';
+            for (let x = cap.radius + 2; x < cap.w - cap.radius - 6; x += 7 + Math.random() * (big ? 16 : 10)) {
+                const wide = 3 + Math.random() * 3;
+                c.beginPath();
+                c.moveTo(x, 0);
+                c.lineTo(x + wide, 0);
+                c.lineTo(x + wide / 2, len * (0.3 + Math.random() * 0.7));
+                c.fill();
+            }
         }
 
         function place(cap) {
@@ -77,24 +106,20 @@
             const r = el.getBoundingClientRect();
             const slide = el.closest('.slide');
             let left = 0, right = r.width;
-
-            /* gorizontal scroll ichidagi tugmalar */
             const box = el.closest('.day-pills-row, .beta-tab-buttons');
             if (box) {
                 const b = box.getBoundingClientRect();
                 left = Math.max(0, b.left - r.left);
                 right = Math.min(r.width, b.right - r.left);
             }
-
             cap.visible = r.width > 0 && right > left && (!slide || slide.classList.contains('active'));
-            cap.canvas.style.display = cap.visible ? 'block' : 'none';
+            cap.canvas.style.display = cap.ice.style.display = cap.visible ? 'block' : 'none';
             if (!cap.visible) return;
 
             const w = Math.round(r.width);
             if (w !== cap.w) {
-                const big = el.classList.contains('slider-container');
                 cap.w = w;
-                cap.max = big ? 16 : 7;
+                cap.max = el.classList.contains('slider-container') ? 16 : 7;
                 cap.radius = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, r.height / 2, w / 2);
                 cap.heights = new Float32Array(Math.ceil(w / STEP) + 1);
                 cap.depth = cap.max + Math.ceil(cap.radius) + 3;
@@ -102,23 +127,23 @@
                 cap.canvas.height = cap.depth * dpr;
                 cap.canvas.style.width = w + 'px';
                 cap.canvas.style.height = cap.depth + 'px';
-                cap.dirty = true;
+                drawIce(cap);
             }
 
             const o = layer.getBoundingClientRect();
             cap.x = r.left - o.left;
             cap.y = r.top - o.top;
-            cap.canvas.style.left = cap.x + 'px';
-            cap.canvas.style.top = (cap.y - cap.max) + 'px';
-            cap.canvas.style.clipPath = 'inset(0 ' + (r.width - right) + 'px 0 ' + left + 'px)';
             cap.left = left;
             cap.right = right;
+            const clip = 'inset(0 ' + (r.width - right) + 'px 0 ' + left + 'px)';
+            cap.canvas.style.left = cap.ice.style.left = cap.x + 'px';
+            cap.canvas.style.top = (cap.y - cap.max) + 'px';
+            cap.ice.style.top = (cap.y + r.height - 1) + 'px';
+            cap.canvas.style.clipPath = cap.ice.style.clipPath = clip;
         }
 
-        /* yumaloq burchak bo'ylab sirt balandligi */
         function edge(cap, x) {
-            const R = cap.radius;
-            const d = Math.min(x, cap.w - x);
+            const R = cap.radius, d = Math.min(x, cap.w - x);
             if (d >= R) return 0;
             return R - Math.sqrt(Math.max(0, R * R - (R - d) * (R - d)));
         }
@@ -128,8 +153,8 @@
             for (let k = -3; k <= 3; k++) {
                 const j = i + k;
                 if (j < 0 || j >= cap.heights.length) continue;
-                const d = Math.min(j * STEP, cap.w - j * STEP);
-                const limit = cap.max * Math.max(0, Math.min(1, d / (cap.radius * 0.7 + 4)));
+                const near = Math.min(j * STEP, cap.w - j * STEP);
+                const limit = cap.max * Math.max(0, Math.min(1, near / (cap.radius * 0.7 + 4)));
                 cap.heights[j] = Math.min(limit, cap.heights[j] + amount * (1 - Math.abs(k) / 4));
             }
             cap.dirty = true;
@@ -137,76 +162,68 @@
 
         function drawCap(cap) {
             const c = cap.c, h = cap.heights;
+            const px = i => Math.min(i * STEP, cap.w);
+            const base = i => cap.max + edge(cap, px(i));
             c.setTransform(dpr, 0, 0, dpr, 0, 0);
             c.clearRect(0, 0, cap.w, cap.depth);
             c.fillStyle = '#f4f8ff';
             c.beginPath();
-            const px = i => Math.min(i * STEP, cap.w);
-            c.moveTo(0, cap.max + edge(cap, 0));
-            for (let i = 0; i < h.length; i++) {
-                c.lineTo(px(i), cap.max + edge(cap, px(i)) - h[i]);
-            }
-            for (let i = h.length - 1; i >= 0; i--) {
-                c.lineTo(px(i), cap.max + edge(cap, px(i)) + Math.min(2.5, h[i]));
-            }
+            c.moveTo(0, base(0));
+            for (let i = 0; i < h.length; i++) c.lineTo(px(i), base(i) - h[i]);
+            for (let i = h.length - 1; i >= 0; i--) c.lineTo(px(i), base(i) + Math.min(2.5, h[i]));
             c.fill();
             cap.dirty = false;
         }
 
+        /* ===== QORNI TO'KISH ===== */
+        function spill(cap) {
+            if (!cap || !cap.heights) return;
+            const o = layer.getBoundingClientRect();
+            for (let i = 0; i < cap.heights.length; i += 2) {
+                const h = cap.heights[i];
+                if (h < 1 || chunks.length > 250) continue;
+                chunks.push({ x: o.left + cap.x + i * STEP, y: o.top + cap.y - h / 2,
+                              vx: (Math.random() - 0.5) * 60, vy: -Math.random() * 60,
+                              size: 3 + h * 0.6, life: 1.2 });
+            }
+            cap.heights.fill(0);
+            drawCap(cap);
+        }
+
+        let activeSlide = null;
         function update() {
             document.querySelectorAll(TARGETS).forEach(el => place(caps.get(el) || makeCap(el)));
+            const now = document.querySelector('.slide.active');
+            if (activeSlide && now !== activeSlide) spill(caps.get(document.querySelector('.slider-container')));
+            activeSlide = now;
         }
 
-        /* Sekin to'planish va joylashuvni tekshirish */
-        setInterval(() => {
-            if (document.hidden) return;
-            update();
-            caps.forEach(cap => {
-                if (!cap.visible) return;
-                const n = Math.ceil(cap.w / 120);
-                for (let i = 0; i < n; i++) addSnow(cap, Math.random() * cap.w, GROW * (0.5 + Math.random()));
-                if (cap.dirty) drawCap(cap);
-            });
-        }, 250);
+        /* ===== ANIMATSIYA ===== */
+        let on = true, raf = 0, last = 0, lastY = window.scrollY, queued = false;
+        try { on = localStorage.getItem('snow') !== 'off'; } catch (e) {}
 
-        /* ===== SCROLL VA O'LCHAM ===== */
-        let lastY = window.scrollY, queued = false;
-        function queueUpdate() {
-            if (queued) return;
-            queued = true;
-            requestAnimationFrame(() => { queued = false; update(); });
-        }
-        /* faqat ichki (gorizontal) scroll va tab bosilganda qayta joylaymiz;
-           sahifa scrollida uyumlar o'zi birga suriladi */
-        document.addEventListener('scroll', e => { if (e.target !== document) queueUpdate(); },
-                                  { capture: true, passive: true });
-        document.addEventListener('click', queueUpdate);
-        window.addEventListener('resize', () => { resize(); queueUpdate(); });
-
-        /* ===== QOR YOG'ISHI ===== */
-        let last = performance.now();
         function frame(now) {
             const dt = Math.min((now - last) / 1000, 0.05);
             last = now;
-
-            const sy = window.scrollY;
-            const dy = sy - lastY;
-            lastY = sy;
-            const originTop = dy || caps.size ? layer.getBoundingClientRect().top : 0;
+            const dy = window.scrollY - lastY;
+            lastY = window.scrollY;
+            const o = layer.getBoundingClientRect();
+            /* shamol: ba'zan kuchayib, keyin tinadi */
+            const t = now / 1000;
+            const wind = Math.pow(Math.sin(t * 0.21), 5) * 60 + Math.sin(t * 0.7) * 6;
 
             ctx.clearRect(0, 0, W, H);
             for (let i = 0; i < flakes.length; i++) {
                 const f = flakes[i];
                 const before = f.y;
                 f.phase += dt;
-                f.y += f.speed * dt - dy * (0.2 + f.z * 0.4);   // scroll paytida harakat
-                f.x += Math.sin(f.phase) * 18 * dt;
+                f.y += f.speed * dt - dy * (0.2 + f.z * 0.4);
+                f.x += (Math.sin(f.phase) * 16 + wind * (0.3 + f.z)) * dt;
 
-                if (f.z > 0.45 && !dy) {
+                if (f.z > 0.2 && !dy) {
                     for (const cap of caps.values()) {
                         if (!cap.visible) continue;
-                        const top = cap.y + originTop;
-                        const x = f.x - cap.x;
+                        const top = cap.y + o.top, x = f.x - cap.x - o.left;
                         if (before < top && f.y >= top && x > cap.left && x < cap.right) {
                             addSnow(cap, x, 1.2);
                             flakes[i] = newFlake(false);
@@ -214,20 +231,73 @@
                         }
                     }
                 }
-
                 if (f.y > H + 10) { f.y = -10; f.x = Math.random() * W; }
-                else if (f.y < -20) { f.y = H; }
+                else if (f.y < -20) f.y = H;
                 if (f.x > W + 10) f.x = -10;
                 else if (f.x < -10) f.x = W + 10;
 
-                ctx.globalAlpha = 0.4 + f.z * 0.55;
+                ctx.globalAlpha = 0.3 + f.z * 0.65;
                 ctx.drawImage(sprite, f.x, f.y, f.size, f.size);
             }
-            requestAnimationFrame(frame);
+
+            chunks = chunks.filter(p => {
+                p.life -= dt;
+                p.vy += 500 * dt;
+                p.x += p.vx * dt;
+                p.y += p.vy * dt - dy;
+                if (p.life <= 0 || p.y > H) return false;
+                ctx.globalAlpha = Math.min(1, p.life);
+                ctx.drawImage(sprite, p.x, p.y, p.size, p.size);
+                return true;
+            });
+            raf = requestAnimationFrame(frame);
         }
 
-        update();
-        requestAnimationFrame(frame);
+        setInterval(() => {
+            if (!on || document.hidden) return;
+            update();
+            caps.forEach(cap => {
+                if (!cap.visible) return;
+                for (let i = 0; i < Math.ceil(cap.w / 120); i++) {
+                    addSnow(cap, Math.random() * cap.w, GROW * (0.5 + Math.random()));
+                }
+                if (cap.dirty) drawCap(cap);
+            });
+        }, 250);
+
+        /* ===== YOQISH / O'CHIRISH ===== */
+        function apply() {
+            btn.setAttribute('aria-pressed', on);
+            fall.style.display = layer.style.display = on ? 'block' : 'none';
+            cancelAnimationFrame(raf);
+            if (!on) return;
+            last = performance.now();
+            lastY = window.scrollY;
+            update();
+            raf = requestAnimationFrame(frame);
+        }
+        btn.addEventListener('click', () => {
+            on = !on;
+            try { localStorage.setItem('snow', on ? 'on' : 'off'); } catch (e) {}
+            apply();
+        });
+
+        function queueUpdate() {
+            if (queued || !on) return;
+            queued = true;
+            requestAnimationFrame(() => { queued = false; update(); });
+        }
+        document.addEventListener('click', e => {
+            if (!on) return;
+            const el = e.target.closest(TARGETS);
+            if (el) spill(caps.get(el));
+            queueUpdate();
+        });
+        document.addEventListener('scroll', e => { if (e.target !== document) queueUpdate(); },
+                                  { capture: true, passive: true });
+        window.addEventListener('resize', () => { resize(); queueUpdate(); });
+
+        apply();
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
