@@ -92,6 +92,7 @@
         .snow-aurora { animation: none; opacity: 0.7; }
         .snow-on.snow-vip .tier-badge.vip { animation: none; }
     }
+    html:not(.snow-on) .snow-cap { display: none !important; }
 </style>
 
 <script>
@@ -197,8 +198,11 @@
             const canvas = document.createElement('canvas');
             const ice = document.createElement('canvas');
             const fixed = el.matches('.bottom-tab-bar, .navbar');
-            if (el.matches('.navbar')) canvas.style.zIndex = 1001;   // navbar ustida ko'rinsin   // qimirlamaydigan menyu
-            (fixed ? fixedLayer : layer).append(canvas, ice);
+            (fixed ? el : layer).append(canvas, ice);   // menyu qori menyuning ichida
+            if (fixed) [canvas, ice].forEach(n => {
+                n.className = 'snow-cap';
+                n.style.cssText = 'position:absolute;pointer-events:none;z-index:5;';
+            });
             const cap = { el, fixed, canvas, ice, c: canvas.getContext('2d'), w: 0, visible: false };
             caps.set(el, cap);
             return cap;
@@ -266,9 +270,11 @@
             cap.left = left;
             cap.right = right;
             const clip = 'inset(0 ' + (r.width - right) + 'px 0 ' + left + 'px)';
-            cap.canvas.style.left = cap.ice.style.left = cap.x + 'px';
-            cap.canvas.style.top = (cap.y - cap.max) + 'px';
-            cap.ice.style.top = (cap.y + r.height - 1) + 'px';
+            const inX = cap.fixed ? -el.clientLeft : cap.x;            // chegara qalinligi hisobga olinadi
+            const inY = cap.fixed ? -el.clientTop : cap.y;
+            cap.canvas.style.left = cap.ice.style.left = inX + 'px';
+            cap.canvas.style.top = (inY - cap.max) + 'px';
+            cap.ice.style.top = (inY + r.height - 1) + 'px';
             cap.canvas.style.clipPath = cap.ice.style.clipPath = clip;
         }
 
@@ -314,6 +320,11 @@
         function spill(cap) {
             if (!cap || !cap.heights) return;
             const o = cap.fixed ? ZERO : layer.getBoundingClientRect();
+            if (cap.fixed) {
+                const now = cap.el.getBoundingClientRect();
+                cap.x = now.left;
+                cap.y = now.top;
+            }
             for (let i = 0; i < cap.heights.length; i += 2) {
                 const h = cap.heights[i];
                 if (h < 1 || chunks.length > MAX_CHUNKS) continue;
